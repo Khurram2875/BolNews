@@ -21,3 +21,4 @@ Local dev: `Update-Database` applies the same chain.
 12. `docs/production-sql/20261115010000_AddPublisherCustomBlocks.sql` (Publisher custom HTML blocks)
 13. `docs/production-sql/20261115020000_AddPublisherHomeLayout.sql` (Publisher home page layout settings)
 14. `docs/production-sql/20261116000000_AddPublisherTts.sql` (Publisher text-to-speech settings)
+15. `docs/production-sql/20261129000000_AddPublisherEmail.sql` (Publisher outgoing email settings)

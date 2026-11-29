@@ -113,7 +113,9 @@ builder.Services.AddScoped<IFuelPriceService, FuelPriceService>();
 builder.Services.Configure<EmailOptions>(
     builder.Configuration.GetSection("Email"));
 
-builder.Services.AddScoped<IEmailService, SmtpEmailService>();
+builder.Services.AddScoped<PublisherEmailService>();
+builder.Services.AddScoped<IEmailService>(sp => sp.GetRequiredService<PublisherEmailService>());
+builder.Services.AddScoped<IEmailAvailability>(sp => sp.GetRequiredService<PublisherEmailService>());
 
 builder.Services.AddScoped<
     IWordPressReporterResolver,

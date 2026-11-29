@@ -38,6 +38,9 @@ namespace BolNews.Web.Controllers
             _emailOptions = emailOptions.Value; 
         }
 
+        private Task<bool> EmailIsConfiguredAsync() =>
+            HttpContext.RequestServices.GetRequiredService<IEmailAvailability>().IsConfiguredAsync(HttpContext.RequestAborted);
+
         // GET
         public IActionResult Login()
         {
@@ -359,8 +362,10 @@ namespace BolNews.Web.Controllers
         // ============================================================
 
         [HttpGet]
-        public IActionResult ForgotPassword()
+        public async Task<IActionResult> ForgotPassword()
         {
+            // Without working email the reset link could never be delivered, so the page is not offered.
+            if (!await EmailIsConfiguredAsync()) return RedirectToAction(nameof(Login));
             return View(new ForgotPasswordVM());
         }
 
@@ -370,6 +375,7 @@ namespace BolNews.Web.Controllers
         public async Task<IActionResult> ForgotPassword(
             ForgotPasswordVM model)
         {
+            if (!await EmailIsConfiguredAsync()) return RedirectToAction(nameof(Login));
             if (!ModelState.IsValid)
             {
                 return View(model);
@@ -397,7 +403,7 @@ namespace BolNews.Web.Controllers
                     .Base64UrlEncode(
                         System.Text.Encoding.UTF8.GetBytes(token));
 
-            var resetUrl =
+            var resetPath =
                 Url.Action(
                     nameof(ResetPassword),
                     "Account",
@@ -405,8 +411,11 @@ namespace BolNews.Web.Controllers
                     {
                         code = encodedToken,
                         email = user.Email
-                    },
-                    _emailOptions.PublicBaseUrl);
+                    });
+            var publicBase = string.IsNullOrWhiteSpace(_emailOptions.PublicBaseUrl)
+                ? $"{Request.Scheme}://{Request.Host}"
+                : _emailOptions.PublicBaseUrl.TrimEnd('/');
+            var resetUrl = string.IsNullOrWhiteSpace(resetPath) ? null : publicBase + resetPath;
 
             if (string.IsNullOrWhiteSpace(resetUrl))
             {

@@ -59,6 +59,7 @@ public sealed class SiteSettingsController(
         draft.Style = model.Style;
         draft.Blocks = CleanBlocks(model.Blocks, out _);
         draft.HomeLayout = HomeLayoutSettings.Normalize(model.HomeLayout);
+        draft.EmailSettingsJson = saved.EmailSettingsJson; // previews never touch or expose the email password
         draft.TtsSettingsJson = saved.TtsSettingsJson; // previews never touch or expose the text-to-speech key
 
         var token = profiles.StorePreview(draft);
@@ -243,7 +244,9 @@ public sealed class SiteSettingsController(
         if (!ModelState.IsValid)
             return View(model);
 
-        model.Tts = MergeTts(model.Tts, (await profiles.GetAsync(cancellationToken)).Tts);
+        var savedProfile = await profiles.GetAsync(cancellationToken);
+        model.Tts = MergeTts(model.Tts, savedProfile.Tts);
+        model.Email = MergeEmail(model.Email, savedProfile.Email);
         model.Id = 1;
         model.ThemeName = PublisherThemeCatalog.NormalizeTheme(model.ThemeName);
         model.FontFamily = PublisherThemeCatalog.NormalizeFont(model.FontFamily);
@@ -275,6 +278,42 @@ public sealed class SiteSettingsController(
         if (!string.IsNullOrWhiteSpace(newKey))
             result.ApiKeyProtected = keyProtector.Protect(newKey);
         return result;
+    }
+
+    /// <summary>Applies the posted email settings. The password is stored encrypted, never echoed back, and only replaced when a new one is typed.</summary>
+    private EmailSettings MergeEmail(EmailSettings? posted, EmailSettings saved)
+    {
+        var result = EmailSettings.Normalize(posted);
+        var newPassword = result.NewPassword;
+        var clear = result.ClearPassword;
+        result.NewPassword = null;
+        result.ClearPassword = false;
+        result.PasswordProtected = clear ? null : saved.PasswordProtected; // never taken from the posted form
+        if (!string.IsNullOrWhiteSpace(newPassword))
+            result.PasswordProtected = keyProtector.Protect(newPassword);
+        return result;
+    }
+
+    /// <summary>Sends a short test message to the signed-in administrator using the saved email settings.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> TestEmail(CancellationToken cancellationToken)
+    {
+        var to = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? User.Identity?.Name;
+        if (string.IsNullOrWhiteSpace(to) || !to.Contains('@'))
+            return StatusCode(400, "Your account has no email address to send the test to.");
+        var mail = HttpContext.RequestServices.GetRequiredService<PublisherEmailService>();
+        if (!await mail.IsConfiguredAsync(cancellationToken))
+            return StatusCode(400, "Save the mail server and the sender address first, then try again.");
+        try
+        {
+            var site = (await profiles.GetAsync(cancellationToken)).SiteName;
+            await mail.SendAsync(to, $"{site} - test email", $"<p>This is a test message from {System.Net.WebUtility.HtmlEncode(site)}. Your email settings work.</p>");
+            return Ok($"A test email was sent to {to}. Check the inbox (and spam folder).");
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(502, "The mail server refused or could not be reached: " + ex.Message);
+        }
     }
 
     /// <summary>Speaks a short sample with the saved provider settings so the publisher can confirm key, voice and region work.</summary>

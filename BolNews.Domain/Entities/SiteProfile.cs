@@ -73,6 +73,16 @@ public class SiteProfile
         get => _tts ??= TtsSettings.FromJson(TtsSettingsJson);
         set => _tts = TtsSettings.Normalize(value);
     }
+    /// <summary>Outgoing email (SMTP) settings as JSON; the password inside is encrypted.</summary>
+    public string? EmailSettingsJson { get; set; }
+
+    private EmailSettings? _email;
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public EmailSettings Email
+    {
+        get => _email ??= EmailSettings.FromJson(EmailSettingsJson);
+        set => _email = EmailSettings.Normalize(value);
+    }
     public string? AdScriptUrl { get; set; } = "https://avads.live/s/av-bolnews.js";
     public string? WhatsAppUrl { get; set; } = "https://whatsapp.com/channel/0029Vb7ZANWGJP8NYx9M4g0I";
     public string? FacebookUrl { get; set; } = "https://www.facebook.com/BOLNETWORK/";

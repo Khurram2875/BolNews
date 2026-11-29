@@ -3,6 +3,16 @@
 -- Each section is guarded by __EFMigrationsHistory where its source script is; do not reorder.
 
 
+-- ======== BEGIN docs/production-sql/20261129000000_AddPublisherEmail_Rollback.sql ========
+START TRANSACTION;
+
+ALTER TABLE `SiteProfiles` DROP COLUMN `EmailSettingsJson`;
+
+DELETE FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261129000000_AddPublisherEmail';
+
+COMMIT;
+-- ======== END docs/production-sql/20261129000000_AddPublisherEmail_Rollback.sql ========
+
 -- ======== BEGIN docs/production-sql/20261116000000_AddPublisherTts_Rollback.sql ========
 START TRANSACTION;
 
