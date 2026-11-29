@@ -4,6 +4,9 @@ namespace BolNews.Web.Interfaces
 {
     public interface IGeminiService
     {
+        /// <summary>False when no Gemini API key is configured; the AI helpers are then switched off.</summary>
+        bool IsConfigured { get; }
+
         Task<(string MetaTitle, string MetaDescription)> GenerateMetadataAsync(
             string title,
             string summary,

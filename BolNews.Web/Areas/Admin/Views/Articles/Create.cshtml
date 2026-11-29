@@ -1,4 +1,5 @@
 ﻿@using BolNews.Domain.Common
+@inject BolNews.Web.Interfaces.IGeminiService AiService
 @using System.Text.Json
 @model BolNews.Web.Areas.Admin.ViewModels.ArticleVM
 <link href="~/css/site.css" rel="stylesheet" />
@@ -115,11 +116,14 @@
 				<div class="d-flex justify-content-between align-items-center mb-2">
 					<label asp-for="Content" class="form-label mb-0"></label>
 
-					<button type="button"
-							id="btnCheckGrammar"
-							class="btn btn-outline-primary">
-						Check Grammar
-					</button>
+					@if (AiService.IsConfigured)
+					{
+						<button type="button"
+								id="btnCheckGrammar"
+								class="btn btn-outline-primary">
+							Check Grammar
+						</button>
+					}
 				</div>
 
 				<input type="hidden" asp-for="Content" id="Content" />
@@ -814,7 +818,10 @@
 								}
 							);
 
-							if (response.ok) {
+							if (response.status === 204) {
+								// AI suggestions are not set up: keep whatever was typed.
+							}
+							else if (response.ok) {
 
 								const data =
 									await response.json();

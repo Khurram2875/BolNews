@@ -7,7 +7,7 @@ public static class Questions
 {
     public static readonly (string Key, string Label, string Help)[] ApiKeys =
     {
-        ("Gemini__ApiKey", "Google Gemini API key", "Used for AI grammar and writing help in the article editor."),
+        ("Gemini__ApiKey", "Google Gemini API key", "Optional. Turns on the AI grammar check and meta-tag suggestions in the article editor; without it those buttons are simply hidden."),
         ("OpenAI__ApiKey", "ChatGPT (OpenAI) API key", "Stored for ChatGPT features; nothing in the CMS reads it yet."),
         ("RapidApi__Key", "RapidAPI key", "Used for the gold-rate widget."),
         ("WeatherApi__Key", "Weather API key", "Used for the weather widget."),

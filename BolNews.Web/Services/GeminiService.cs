@@ -7,16 +7,22 @@ namespace BolNews.Web.Services
 {
     public class GeminiService : IGeminiService
     {
-        private readonly Client _client;
+        private readonly Client? _client;
         private const string ModelName = "gemini-2.5-flash";
 
         public GeminiService(IConfiguration configuration)
         {
-            string apiKey = configuration["Gemini:ApiKey"]
-                ?? throw new ArgumentNullException("Gemini API Key is missing in configuration.");
-
-            _client = new Client(apiKey: apiKey);
+            // The Gemini key is optional. Without it the AI helpers (grammar check, meta tag suggestions) are simply
+            // switched off instead of stopping the pages that use this service.
+            var apiKey = configuration["Gemini:ApiKey"];
+            if (!string.IsNullOrWhiteSpace(apiKey))
+            {
+                try { _client = new Client(apiKey: apiKey.Trim()); }
+                catch (Exception) { _client = null; }
+            }
         }
+
+        public bool IsConfigured => _client is not null;
 
         public async Task<(string MetaTitle, string MetaDescription)> GenerateMetadataAsync(
             string title,
@@ -57,6 +63,11 @@ namespace BolNews.Web.Services
                 - Summary: {summary}
                 - Category: {category}
             ";
+
+            if (_client is null)
+            {
+                return (title, LimitMetaDescription(summary));
+            }
 
             try
             {
@@ -100,7 +111,7 @@ namespace BolNews.Web.Services
             string language = "en-US",
             CancellationToken cancellationToken = default)
         {
-            if (string.IsNullOrWhiteSpace(text))
+            if (string.IsNullOrWhiteSpace(text) || _client is null)
             {
                 return Array.Empty<GrammarIssueDto>();
             }

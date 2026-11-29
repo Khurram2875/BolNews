@@ -1,4 +1,5 @@
 ﻿@using BolNews.Domain.Common
+@inject BolNews.Web.Interfaces.IGeminiService AiService
 @using BolNews.Domain.Enums
 @using System.Text.Json
 @model BolNews.Web.Areas.Admin.ViewModels.ArticleVM
@@ -113,11 +114,14 @@
 						   class="form-label mb-0">
 					</label>
 
-					<button type="button"
-							id="btnCheckGrammar"
-							class="btn btn-outline-primary">
-						Check Grammar
-					</button>
+					@if (AiService.IsConfigured)
+					{
+						<button type="button"
+								id="btnCheckGrammar"
+								class="btn btn-outline-primary">
+							Check Grammar
+						</button>
+					}
 
 				</div>
 

@@ -1003,9 +1003,11 @@ namespace BolNews.Web.Areas.Admin.Controllers
                 return BadRequest("Invalid data provided.");
             }
 
-            // Call your Gemini/AI Service here using request.Title, request.Summary, request.Category
-            // Example:
-            // var aiResult = await _geminiService.GenerateMetaTagsAsync(request.Title, request.Summary, request.Category);
+            // The Gemini key is optional: without it nothing is generated and the editor keeps what was typed.
+            if (!_geminiService.IsConfigured)
+            {
+                return NoContent();
+            }
 
             // Await execution from the service wrapper
             var (metaTitle, metaDescription) = await _geminiService.GenerateMetadataAsync(
@@ -1032,6 +1034,14 @@ namespace BolNews.Web.Areas.Admin.Controllers
                 return BadRequest(new
                 {
                     message = "Article content is required."
+                });
+            }
+
+            if (!_geminiService.IsConfigured)
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+                {
+                    message = "Grammar check is not set up. Add a Gemini API key in the server settings to turn it on."
                 });
             }
 
