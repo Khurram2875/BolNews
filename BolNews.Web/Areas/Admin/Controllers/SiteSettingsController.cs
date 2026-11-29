@@ -19,7 +19,7 @@ public sealed class SiteSettingsController(
     TtsKeyProtector keyProtector, ArticleAudioService audio, TtsUsageTracker ttsUsage) : Controller
 {
     private static readonly HashSet<string> BrandImageExtensions = new(StringComparer.OrdinalIgnoreCase)
-        { ".jpg", ".jpeg", ".png", ".webp" };
+        { ".jpg", ".jpeg", ".png", ".webp", ".svg" };
 
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
@@ -129,12 +129,20 @@ public sealed class SiteSettingsController(
         var extension = Path.GetExtension(upload.FileName);
         var isIco = target == "FaviconUrl" && extension.Equals(".ico", StringComparison.OrdinalIgnoreCase);
         if (!BrandImageExtensions.Contains(extension) && !isIco)
-            return BadRequest(new { error = target == "FaviconUrl" ? "Upload a JPG, PNG, WEBP, or ICO image." : "Upload a JPG, PNG, or WEBP image." });
+            return BadRequest(new { error = target == "FaviconUrl" ? "Upload a JPG, PNG, WEBP, SVG, or ICO image." : "Upload a JPG, PNG, WEBP, or SVG image." });
 
         if (upload.Length > 2 * 1024 * 1024)
             return BadRequest(new { error = "The image must be 2 MB or smaller." });
 
-        if (isIco)
+        if (extension.Equals(".svg", StringComparison.OrdinalIgnoreCase))
+        {
+            if (upload.Length > 512 * 1024)
+                return BadRequest(new { error = "An SVG logo must be 512 KB or smaller." });
+            await using var svgStream = upload.OpenReadStream();
+            if (!SvgValidator.IsValid(svgStream, out var svgError))
+                return BadRequest(new { error = svgError });
+        }
+        else if (isIco)
         {
             await using var stream = upload.OpenReadStream();
             var header = new byte[6];

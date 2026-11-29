@@ -21,20 +21,20 @@
             <div class="col-md-4">
                 <label asp-for="HeaderLogoUrl" class="form-label">Header logo URL/path</label>
                 <input asp-for="HeaderLogoUrl" class="form-control" placeholder="/uploads/brand/header-logo.png" />
-                <div class="input-group mt-2"><input id="HeaderLogoUpload" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" aria-label="Choose header logo" /><button class="btn btn-outline-secondary" type="button" data-brand-upload="HeaderLogoUrl" data-file-input="HeaderLogoUpload">Upload</button></div>
-                <div class="form-text" data-upload-status="HeaderLogoUrl">JPG, PNG, or WEBP; max 2 MB. Save settings after uploading.</div>
+                <div class="input-group mt-2"><input id="HeaderLogoUpload" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp,.svg,image/jpeg,image/png,image/webp,image/svg+xml" aria-label="Choose header logo" /><button class="btn btn-outline-secondary" type="button" data-brand-upload="HeaderLogoUrl" data-file-input="HeaderLogoUpload">Upload</button></div>
+                <div class="form-text" data-upload-status="HeaderLogoUrl">JPG, PNG, WEBP, or SVG; max 2 MB (SVG: 512 KB, no scripts). Save settings after uploading.</div>
             </div>
             <div class="col-md-4">
                 <label asp-for="FooterLogoUrl" class="form-label">Footer logo URL/path</label>
                 <input asp-for="FooterLogoUrl" class="form-control" placeholder="/uploads/brand/footer-logo.png" />
-                <div class="input-group mt-2"><input id="FooterLogoUpload" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" aria-label="Choose footer logo" /><button class="btn btn-outline-secondary" type="button" data-brand-upload="FooterLogoUrl" data-file-input="FooterLogoUpload">Upload</button></div>
-                <div class="form-text" data-upload-status="FooterLogoUrl">JPG, PNG, or WEBP; max 2 MB. Save settings after uploading.</div>
+                <div class="input-group mt-2"><input id="FooterLogoUpload" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp,.svg,image/jpeg,image/png,image/webp,image/svg+xml" aria-label="Choose footer logo" /><button class="btn btn-outline-secondary" type="button" data-brand-upload="FooterLogoUrl" data-file-input="FooterLogoUpload">Upload</button></div>
+                <div class="form-text" data-upload-status="FooterLogoUrl">JPG, PNG, WEBP, or SVG; max 2 MB (SVG: 512 KB, no scripts). Save settings after uploading.</div>
             </div>
             <div class="col-md-4">
                 <label asp-for="FaviconUrl" class="form-label">Favicon URL/path</label>
                 <input asp-for="FaviconUrl" class="form-control" placeholder="/uploads/brand/favicon.ico" />
-                <div class="input-group mt-2"><input id="FaviconUpload" type="file" class="form-control" accept=".ico,.jpg,.jpeg,.png,.webp,image/x-icon,image/jpeg,image/png,image/webp" aria-label="Choose favicon" /><button class="btn btn-outline-secondary" type="button" data-brand-upload="FaviconUrl" data-file-input="FaviconUpload">Upload</button></div>
-                <div class="form-text" data-upload-status="FaviconUrl">ICO, JPG, PNG, or WEBP; max 2 MB. Save settings after uploading.</div>
+                <div class="input-group mt-2"><input id="FaviconUpload" type="file" class="form-control" accept=".ico,.jpg,.jpeg,.png,.webp,.svg,image/x-icon,image/jpeg,image/png,image/webp,image/svg+xml" aria-label="Choose favicon" /><button class="btn btn-outline-secondary" type="button" data-brand-upload="FaviconUrl" data-file-input="FaviconUpload">Upload</button></div>
+                <div class="form-text" data-upload-status="FaviconUrl">ICO, SVG, JPG, PNG, or WEBP; max 2 MB (SVG: 512 KB, no scripts). Save settings after uploading.</div>
             </div>
             <div class="col-md-4"><label asp-for="PrimaryColor" class="form-label">Primary brand color</label><input asp-for="PrimaryColor" type="color" class="form-control form-control-color" /></div>
             <div class="col-md-4"><label asp-for="AccentColor" class="form-label">Accent color</label><input asp-for="AccentColor" type="color" class="form-control form-control-color" /></div>

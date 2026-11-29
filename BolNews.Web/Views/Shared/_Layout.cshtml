@@ -112,7 +112,7 @@
     }
 
     <!-- Styles -->
-    <link rel="icon" type="image/x-icon" href="@Url.Content(siteProfile.FaviconUrl)" />
+    <link rel="icon" type="@(siteProfile.FaviconUrl.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) ? "image/svg+xml" : siteProfile.FaviconUrl.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/x-icon")" href="@Url.Content(siteProfile.FaviconUrl)" />
     @if (siteIsRtl) { <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.rtl.min.css" /> }
     else { <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" /> }
     @if (siteIsRtl) { <link rel="stylesheet" href="~/css/site.rtl.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/rtl.css" asp-append-version="true" /> }
