@@ -79,8 +79,9 @@ namespace BolNews.Web.Controllers
 
             ViewBag.Type = type;
             vm.ShowCarouselImages = (await _showCarouselService.GetImagesAsync()).Select(x => "/images/shows/" + x).ToList();
-            ViewBag.MetaTitle = "Bol News – Pakistan Breaking News, Politics, Business, Sports & Entertainment";
-            ViewBag.MetaDescription = "Bol News delivers breaking news, in-depth analysis and live coverage from Pakistan and around the world — politics, business, sports, entertainment and technology.";
+            var homeProfile = await HttpContext.RequestServices.GetRequiredService<SiteProfileService>().GetAsync();
+            ViewBag.MetaTitle = homeProfile.DefaultMetaTitle;
+            ViewBag.MetaDescription = homeProfile.DefaultMetaDescription;
             return View(vm);
         }
 

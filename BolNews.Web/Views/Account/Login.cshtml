@@ -1,4 +1,5 @@
-﻿@* ── Login.cshtml ─────────────────────────────────────────── *@
+﻿@inject BolNews.Web.Services.SiteProfileService BrandSiteProfile
+@* ── Login.cshtml ─────────────────────────────────────────── *@
 @{
     ViewData["Title"] = "Login";
 }
@@ -16,7 +17,7 @@
         <!-- Header strip -->
         <div style="background:var(--bn-nav-bg);padding:24px;text-align:center;">
             <a href="/" style="font-family:'Playfair Display',Georgia,serif;font-size:26px;font-weight:800;color:#fff;text-decoration:none;">
-                Bol<span style="color:var(--bn-accent);">News</span>
+                @(await BrandSiteProfile.GetAsync()).SiteName
             </a>
         </div>
 

@@ -37,6 +37,7 @@ public sealed class Plan
     public int Port { get; set; } = 5000;
 
     // site
+    public string SiteName { get; set; } = string.Empty;
     public string Language { get; set; } = "en";
     public string AdminEmail { get; set; } = string.Empty;
     public string AdminPassword { get; set; } = string.Empty;

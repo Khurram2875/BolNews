@@ -96,6 +96,8 @@ public static class Questions
             v => SiteNames.ValidatePublicUrl(v)).TrimEnd('/');
 
         Ui.Section("Part 4 of 5 - Website and administrator");
+        plan.SiteName = Ui.Ask("Name of your website (shown in the browser tab, emails and the authenticator app)", DefaultSiteName(plan.Names.Id),
+            v => v.Trim().Length is >= 2 and <= 60 ? null : "Use 2 to 60 characters.").Trim();
         plan.Language = Ui.Choose("Public site language", new[] { "English", "Urdu (right-to-left)" }) == 1 ? "ur" : "en";
         plan.AdminEmail = Ui.Ask("Email address of the first CMS administrator", null, v => SiteNames.ValidateEmail(v));
         while (true)
@@ -126,10 +128,13 @@ public static class Questions
                 if (password.Length > 0 && Ui.Confirm("Save the SMTP password in the settings file?", true)) plan.Email["Email__SmtpPassword"] = password;
             }
             plan.Email["Email__FromEmail"] = Ui.Ask("Send emails from this address", plan.AdminEmail, v => SiteNames.ValidateEmail(v));
-            plan.Email["Email__FromName"] = Ui.Ask("Sender name", plan.Domain);
+            plan.Email["Email__FromName"] = Ui.Ask("Sender name", plan.SiteName);
         }
         return plan;
     }
+
+    private static string DefaultSiteName(string id) =>
+        System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(id.Replace('_', ' '));
 
     private static string? AskKey(Plan plan, string key, string label, string help)
     {

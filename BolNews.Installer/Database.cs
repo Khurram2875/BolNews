@@ -44,7 +44,7 @@ public static class DatabaseSetup
     }
 
     /// <summary>Creates the schema (or applies pending migrations), seeds defaults, sets the site language and creates the first administrator.</summary>
-    public static async Task InstallSchemaAsync(string migrationConnection, string appConnection, string language, string adminEmail, string adminPassword)
+    public static async Task InstallSchemaAsync(string migrationConnection, string appConnection, string language, string adminEmail, string adminPassword, string siteName = "", string publicUrl = "")
     {
         var dbOptions = new DbContextOptionsBuilder<AppDbContext>()
             .UseMySql(migrationConnection, ServerVersion.AutoDetect(migrationConnection), mysql => mysql.EnableRetryOnFailure())
@@ -53,6 +53,8 @@ public static class DatabaseSetup
         {
             await ApplyFreshSchemaOrMigrations(db);
             var profile = await db.SiteProfiles.OrderBy(x => x.Id).FirstAsync();
+            if (siteName.Length > 0 && profile.SiteName == "Bol News") ApplyNeutralBranding(profile, siteName, language);
+            await db.SaveChangesAsync();
             if (profile.LanguageCode != language)
             {
                 profile.LanguageCode = language;
@@ -61,6 +63,32 @@ public static class DatabaseSetup
             }
         }
         await CreateInitialAdmin(appConnection, adminEmail, adminPassword);
+    }
+
+    /// <summary>Replaces the sample publisher identity on a brand-new profile with the customer's own name and neutral placeholders.</summary>
+    internal static void ApplyNeutralBranding(SiteProfile profile, string siteName, string language)
+    {
+        profile.SiteName = siteName;
+        profile.ShortName = siteName;
+        profile.Tagline = string.Empty;
+        profile.HeaderLogoUrl = "/images/brand-placeholder.svg";
+        profile.FooterLogoUrl = "/images/brand-placeholder.svg";
+        profile.FaviconUrl = "/images/brand-placeholder.svg";
+        profile.CopyrightText = $"{siteName}. All rights reserved.";
+        profile.DefaultMetaTitle = siteName;
+        profile.DefaultMetaDescription = $"Latest news from {siteName}";
+        profile.AdScriptUrl = null;
+        profile.LiveVideoEmbedUrl = null;
+        profile.LiveThumbnailUrl = null;
+        profile.WhatsAppUrl = null;
+        profile.FacebookUrl = null;
+        profile.XUrl = null;
+        profile.YouTubeUrl = null;
+        profile.InstagramUrl = null;
+        profile.TikTokUrl = null;
+        profile.UrduEditionUrl = null;
+        profile.FooterColumnTwoLinks = "About Us|/about-us\nContact Us|/contact-us\nAdvertise With Us|/advertise\nLive|/live";
+        profile.UpdatedAt = DateTime.UtcNow;
     }
 
     internal static async Task ApplyFreshSchemaOrMigrations(AppDbContext db)

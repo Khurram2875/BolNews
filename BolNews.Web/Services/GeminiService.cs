@@ -68,8 +68,9 @@ namespace BolNews.Web.Services
             string summary,
             string category)
         {
+            var brand = (await _profiles.GetAsync()).SiteName;
             string prompt = $@"
-               You are an SEO expert and engineer for the enterprise news agency BolNews. 
+               You are an SEO expert and engineer for the enterprise news agency {brand}. 
                 Based on the provided Article Title, Summary, and Category, generate an original, highly optimized SEO Meta Title and SEO Meta Description.
     
                 CRITICAL QUALITY CONTROL (DO NOT MIRROR INPUT):
@@ -80,7 +81,7 @@ namespace BolNews.Web.Services
                 1. Meta Title:
                    - Must be between 50 and 60 characters max (do not exceed 60).
                    - Front-load primary keywords, key entities (people, places, brands), or critical data points near the beginning for search indexing.
-                   - Append brand relevance (e.g., '| BolNews') if character space permits naturally.
+                   - Append brand relevance (e.g., '| {brand}') if character space permits naturally.
                 2. Meta Description:
                    - Must be a compelling summary between 130 and 155 characters max (never exceed 160).
                    - Use active, punchy verbs to summarize the core 'hook' or event.
@@ -120,7 +121,7 @@ namespace BolNews.Web.Services
 
                 if (string.IsNullOrWhiteSpace(jsonResponse))
                 {
-                    return ($"{title} | BolNews", LimitMetaDescription(summary));
+                    return ($"{title} | {brand}", LimitMetaDescription(summary));
                 }
 
                 jsonResponse = CleanJsonResponse(jsonResponse);
@@ -136,7 +137,7 @@ namespace BolNews.Web.Services
             }
             catch
             {
-                return ($"{title} | BolNews", LimitMetaDescription(summary));
+                return ($"{title} | {brand}", LimitMetaDescription(summary));
             }
         }
 
@@ -162,8 +163,9 @@ namespace BolNews.Web.Services
                 return Array.Empty<GrammarIssueDto>();
             }
 
+            var brand = (await _profiles.GetAsync(cancellationToken)).SiteName;
             var prompt = $@"
-                You are a professional newsroom proofreader for BolNews.
+                You are a professional newsroom proofreader for {brand}.
                 Review the article text for spelling, grammar, punctuation, word choice, and clarity issues.
 
                 CRITICAL RULES:

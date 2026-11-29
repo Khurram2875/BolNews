@@ -228,7 +228,8 @@ public sealed class Installer
     {
         if (Shell.DryRun) { Ui.Hint("[dry run] would create the tables and the administrator account."); return StepResult.Done; }
         Ui.Info("Creating the tables. This takes a moment...");
-        await DatabaseSetup.InstallSchemaAsync(MigratorConnection(), AppConnection(), _plan.Language, _plan.AdminEmail, _plan.AdminPassword);
+        await DatabaseSetup.InstallSchemaAsync(MigratorConnection(), AppConnection(), _plan.Language, _plan.AdminEmail, _plan.AdminPassword, _plan.SiteName, _plan.PublicUrl);
+        BrandStaticFiles();
         Ui.Good($"Tables created and the administrator {_plan.AdminEmail} added.");
         return StepResult.Done;
     }
@@ -257,6 +258,24 @@ public sealed class Installer
         return StepResult.Done;
     }
 
+    /// <summary>The sample robots.txt lists another site's sitemaps; replace it with this website's own address.</summary>
+    private void BrandStaticFiles()
+    {
+        try
+        {
+            var robots = Path.Combine(_plan.App.Directory, "wwwroot", "robots.txt");
+            if (!File.Exists(robots) || !File.ReadAllText(robots).Contains("bolnews.com", StringComparison.OrdinalIgnoreCase)) return;
+            var url = _plan.PublicUrl.TrimEnd('/');
+            var text = "User-agent: *\nDisallow:\n\n" + string.Join("\n", new[] { "sitemap.xml", "news-sitemap.xml", "sitemap-articles.xml", "sitemap-categories.xml", "sitemap-tags.xml", "sitemap-authors.xml" }.Select(s => $"Sitemap: {url}/{s}")) + "\n";
+            FileWriter.WriteText(robots, text, "644");
+            Ui.Good("robots.txt now points to your own website.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Ui.Warn("Could not update robots.txt: " + ex.Message + " (edit wwwroot/robots.txt by hand).");
+        }
+    }
+
     // ---- 6. environment file ----------------------------------------------
 
     private async Task<StepResult> WriteEnvironmentFile()
@@ -278,6 +297,8 @@ public sealed class Installer
             first = false;
         }
 
+        if (!_plan.Email.ContainsKey("Email__FromName") && _plan.SiteName.Length > 0)
+            entries.Add(new EnvEntry("Email__FromName", _plan.SiteName, "Name shown as the sender of emails"));
         if (_plan.Email.Count > 0)
         {
             var firstEmail = true;

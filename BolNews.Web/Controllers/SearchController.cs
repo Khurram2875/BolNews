@@ -1,3 +1,4 @@
+using BolNews.Web.Services;
 using AutoMapper;
 using BolNews.Application.Common;
 using BolNews.Application.Interfaces;
@@ -34,7 +35,7 @@ namespace BolNews.Web.Controllers
                 ViewBag.Query = "";
                 ViewBag.CurrentPage = page;
                 ViewBag.MetaTitle = "Search";
-                ViewBag.MetaDescription = "Search Bol News for the latest stories.";
+                ViewBag.MetaDescription = $"Search {await HttpContext.GetSiteNameAsync()} for the latest stories.";
                 ViewBag.HasNextPage = false;
                 return View(new List<PublicArticleVM>());   // empty result set, shows the search bar with no query yet
             }
@@ -56,7 +57,7 @@ namespace BolNews.Web.Controllers
             ViewBag.Query = normalizedQuery;
             ViewBag.CurrentPage = page;
             ViewBag.MetaTitle = $"Search results for '{normalizedQuery}'";
-            ViewBag.MetaDescription = $"Search results for {normalizedQuery} on Bol News";
+            ViewBag.MetaDescription = $"Search results for {normalizedQuery} on {await HttpContext.GetSiteNameAsync()}";
 
             return View(vm);
         }

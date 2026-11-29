@@ -1,4 +1,5 @@
-﻿using BolNews.Application.Interfaces;
+﻿using BolNews.Web.Services;
+using BolNews.Application.Interfaces;
 using BolNews.Domain.Common;
 using BolNews.Domain.Entities;
 using BolNews.Infrastructure.Services;
@@ -178,7 +179,7 @@ namespace BolNews.Web.Controllers
             }
             ViewBag.AuthenticatorKey = key;
             ViewBag.AccountName = user.Email ?? user.UserName;
-            ViewBag.AuthenticatorQrCode = CreateAuthenticatorQrCode(key!, ViewBag.AccountName);
+            ViewBag.AuthenticatorQrCode = CreateAuthenticatorQrCode(key!, ViewBag.AccountName, await HttpContext.GetSiteNameAsync());
             return View();
         }
 
@@ -196,7 +197,7 @@ namespace BolNews.Web.Controllers
                 var key = await _userManager.GetAuthenticatorKeyAsync(user);
                 ViewBag.AuthenticatorKey = key;
                 ViewBag.AccountName = user.Email ?? user.UserName;
-                ViewBag.AuthenticatorQrCode = CreateAuthenticatorQrCode(key!, ViewBag.AccountName);
+                ViewBag.AuthenticatorQrCode = CreateAuthenticatorQrCode(key!, ViewBag.AccountName, await HttpContext.GetSiteNameAsync());
                 return View();
             }
 
@@ -207,9 +208,8 @@ namespace BolNews.Web.Controllers
             return View("RecoveryCodes", recoveryCodes);
         }
 
-        private static string CreateAuthenticatorQrCode(string key, string accountName)
+        private static string CreateAuthenticatorQrCode(string key, string accountName, string issuer)
         {
-            const string issuer = "Bol News";
             var label = Uri.EscapeDataString($"{issuer}:{accountName}");
             var uri = $"otpauth://totp/{label}?secret={Uri.EscapeDataString(key)}&issuer={Uri.EscapeDataString(issuer)}&digits=6";
             using var generator = new QRCodeGenerator();
@@ -418,6 +418,7 @@ namespace BolNews.Web.Controllers
                     nameof(ForgotPasswordConfirmation));
             }
 
+            var siteName = await HttpContext.GetSiteNameAsync();
             var emailBody = $"""
                     <!DOCTYPE html>
                     <html>
@@ -430,12 +431,12 @@ namespace BolNews.Web.Controllers
                                     padding:40px;border-radius:8px;">
             
                             <h2 style="margin-top:0;color:#111;">
-                                BOL News Password Reset
+                                {System.Net.WebUtility.HtmlEncode(siteName)} Password Reset
                             </h2>
 
                             <p>
                                 We received a request to reset the password for your
-                                BOL News account.
+                                {System.Net.WebUtility.HtmlEncode(siteName)} account.
                             </p>
 
                             <p>
@@ -463,7 +464,7 @@ namespace BolNews.Web.Controllers
                             <hr style="border:0;border-top:1px solid #eee;margin:30px 0;">
 
                             <p style="font-size:12px;color:#777;">
-                                BOL News
+                                {System.Net.WebUtility.HtmlEncode(siteName)}
                             </p>
                         </div>
                     </body>
@@ -474,7 +475,7 @@ namespace BolNews.Web.Controllers
             {
                 await _emailService.SendAsync(
                     user.Email!,
-                    "BOL News - Password Reset",
+                    $"{siteName} - Password Reset",
                     emailBody);
             }
             catch (Exception ex)
