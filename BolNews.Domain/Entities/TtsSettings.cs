@@ -24,6 +24,16 @@ public class TtsSettings
     public int MonthlyCharacterLimit { get; set; }
     public string? ApiKeyProtected { get; set; }
 
+    /// <summary>
+    /// Gemini key for the article editor's AI helpers (grammar check, meta-tag suggestions). It lives with the other service keys
+    /// and is encrypted the same way, so no database change is needed. Leave empty to use the server setting (Gemini__ApiKey) instead.
+    /// </summary>
+    public string? GeminiKeyProtected { get; set; }
+
+    [JsonIgnore] public string? NewGeminiKey { get; set; }
+    [JsonIgnore] public bool ClearGeminiKey { get; set; }
+    [JsonIgnore] public bool HasGeminiKey => !string.IsNullOrWhiteSpace(GeminiKeyProtected);
+
     [JsonIgnore] public string? NewApiKey { get; set; }
     [JsonIgnore] public bool ClearApiKey { get; set; }
 

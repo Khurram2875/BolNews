@@ -56,6 +56,18 @@ public static class FileWriter
         try { File.Delete(path); } catch (IOException) { }
     }
 
+    public static void DeleteFile(string path)
+    {
+        if (Shell.DryRun) { Ui.Hint($"[dry run] would delete {path}"); return; }
+        if (File.Exists(path)) File.Delete(path);
+    }
+
+    public static void DeleteDirectory(string path)
+    {
+        if (Shell.DryRun) { Ui.Hint($"[dry run] would delete folder {path} and everything in it"); return; }
+        if (Directory.Exists(path)) Directory.Delete(path, recursive: true);
+    }
+
     public static string MaskSecrets(string line)
     {
         var eq = line.IndexOf('=');

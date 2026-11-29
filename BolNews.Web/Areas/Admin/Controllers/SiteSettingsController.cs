@@ -262,6 +262,14 @@ public sealed class SiteSettingsController(
         result.NewApiKey = null;
         result.ClearApiKey = false;
 
+        var newGemini = result.NewGeminiKey;
+        var clearGemini = result.ClearGeminiKey;
+        result.NewGeminiKey = null;
+        result.ClearGeminiKey = false;
+        result.GeminiKeyProtected = clearGemini ? null : saved.GeminiKeyProtected; // never taken from the posted form
+        if (!string.IsNullOrWhiteSpace(newGemini))
+            result.GeminiKeyProtected = keyProtector.Protect(newGemini);
+
         var providerChanged = !string.IsNullOrEmpty(result.Provider) && !string.Equals(result.Provider, saved.Provider, StringComparison.Ordinal) && saved.HasApiKey;
         result.ApiKeyProtected = (clear || providerChanged) ? null : saved.ApiKeyProtected;
         if (!string.IsNullOrWhiteSpace(newKey))

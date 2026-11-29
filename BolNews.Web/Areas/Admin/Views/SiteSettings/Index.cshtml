@@ -326,6 +326,26 @@
             <p class="text-muted small mt-2 mb-0">Audio is created the first time someone listens to an article (not before), saved on this server under <code>uploads/audio</code>, and recreated only after the article text or voice changes. Save the settings before using Test.</p>
         </div></div>
 
+        <div class="card shadow-sm mb-4"><div class="card-header fw-semibold">AI writing tools (Google Gemini)</div><div class="card-body">
+            @{ var geminiTts = Model.Tts; }
+            <p class="text-muted">Turns on <strong>Check Grammar</strong> and automatic meta-title suggestions in the article editor. Without a key those tools are hidden and everything else works normally.</p>
+            @if (geminiTts.HasGeminiKey)
+            {
+                <div class="alert alert-success py-2">A Gemini key is saved here (stored encrypted, never shown again). The AI tools are <strong>on</strong>.</div>
+            }
+            else
+            {
+                <div class="alert alert-secondary py-2">No key saved here. The tools use the server setting <code>Gemini__ApiKey</code> if one exists; otherwise they are <strong>off</strong>.</div>
+            }
+            <label class="form-label" for="gemini_key">Gemini API key</label>
+            <input id="gemini_key" type="password" name="Tts.NewGeminiKey" class="form-control" autocomplete="new-password" placeholder="@(geminiTts.HasGeminiKey ? "A key is saved (hidden). Type a new one to replace it." : "Paste your Gemini API key")" />
+            <div class="form-text">Get a key from Google AI Studio. A key saved here takes priority over the server setting. Save the settings, then open an article to use it.</div>
+            @if (geminiTts.HasGeminiKey)
+            {
+                <div class="form-check mt-2">@Html.CheckBox("Tts.ClearGeminiKey", false, new { @class = "form-check-input", id = "gemini_clear" })<label class="form-check-label" for="gemini_clear">Remove the saved key</label></div>
+            }
+        </div></div>
+
         <div class="card shadow-sm mb-4"><div class="card-header fw-semibold">Custom HTML blocks</div><div class="card-body">
             <p class="text-muted">Add your own content (promo banners, notices, newsletter links, partner logos) in fixed places on the site. Allowed: paragraphs, headings, bold/italic/underline, lists, links, images, quotes, line breaks and text/background colour. For safety, scripts, iframes/embeds, forms, buttons and custom CSS classes or layout styles are removed when you save. Use <em>Preview unsaved changes</em> to see the result; saved blocks show your cleaned version.</p>
             @foreach (var slot in BolNews.Domain.Entities.CustomBlocks.Slots)

@@ -1004,7 +1004,7 @@ namespace BolNews.Web.Areas.Admin.Controllers
             }
 
             // The Gemini key is optional: without it nothing is generated and the editor keeps what was typed.
-            if (!_geminiService.IsConfigured)
+            if (!await _geminiService.IsConfiguredAsync())
             {
                 return NoContent();
             }
@@ -1037,11 +1037,11 @@ namespace BolNews.Web.Areas.Admin.Controllers
                 });
             }
 
-            if (!_geminiService.IsConfigured)
+            if (!await _geminiService.IsConfiguredAsync(cancellationToken))
             {
                 return StatusCode(StatusCodes.Status503ServiceUnavailable, new
                 {
-                    message = "Grammar check is not set up. Add a Gemini API key in the server settings to turn it on."
+                    message = "Grammar check is not set up. Ask an administrator to add a Gemini API key in Publisher Settings."
                 });
             }
 

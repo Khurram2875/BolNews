@@ -1,5 +1,6 @@
 using BolNews.Application.DTOs.Grammar;
 using BolNews.Web.Interfaces;
+using BolNews.Web.Services.Tts;
 using Google.GenAI;
 using System.Text.Json;
 
@@ -7,22 +8,60 @@ namespace BolNews.Web.Services
 {
     public class GeminiService : IGeminiService
     {
-        private readonly Client? _client;
+        private readonly IConfiguration _configuration;
+        private readonly SiteProfileService _profiles;
+        private readonly TtsKeyProtector _protector;
+        private static readonly object ClientLock = new();
+        private static string? _cachedKey;
+        private static Client? _cachedClient;
         private const string ModelName = "gemini-2.5-flash";
 
-        public GeminiService(IConfiguration configuration)
+        public GeminiService(IConfiguration configuration, SiteProfileService profiles, TtsKeyProtector protector)
         {
-            // The Gemini key is optional. Without it the AI helpers (grammar check, meta tag suggestions) are simply
-            // switched off instead of stopping the pages that use this service.
-            var apiKey = configuration["Gemini:ApiKey"];
-            if (!string.IsNullOrWhiteSpace(apiKey))
+            _configuration = configuration;
+            _profiles = profiles;
+            _protector = protector;
+        }
+
+        /// <summary>
+        /// The Gemini key is optional. It comes from Publisher Settings first (stored encrypted), then from the server setting Gemini:ApiKey.
+        /// With neither, the AI helpers are switched off instead of breaking the pages that use this service.
+        /// </summary>
+        private async Task<Client?> GetClientAsync(CancellationToken cancellationToken = default)
+        {
+            string? key = null;
+            try
             {
-                try { _client = new Client(apiKey: apiKey.Trim()); }
-                catch (Exception) { _client = null; }
+                var profile = await _profiles.GetAsync(cancellationToken);
+                key = _protector.Unprotect(profile.Tts.GeminiKeyProtected);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                key = null;
+            }
+
+            if (string.IsNullOrWhiteSpace(key)) key = _configuration["Gemini:ApiKey"];
+            if (string.IsNullOrWhiteSpace(key)) return null;
+            key = key.Trim();
+
+            lock (ClientLock)
+            {
+                if (_cachedClient is not null && _cachedKey == key) return _cachedClient;
+                try
+                {
+                    _cachedClient = new Client(apiKey: key);
+                    _cachedKey = key;
+                    return _cachedClient;
+                }
+                catch (Exception)
+                {
+                    return null;
+                }
             }
         }
 
-        public bool IsConfigured => _client is not null;
+        public async Task<bool> IsConfiguredAsync(CancellationToken cancellationToken = default) =>
+            await GetClientAsync(cancellationToken) is not null;
 
         public async Task<(string MetaTitle, string MetaDescription)> GenerateMetadataAsync(
             string title,
@@ -64,14 +103,15 @@ namespace BolNews.Web.Services
                 - Category: {category}
             ";
 
-            if (_client is null)
+            var client = await GetClientAsync();
+            if (client is null)
             {
                 return (title, LimitMetaDescription(summary));
             }
 
             try
             {
-                var response = await _client.Models.GenerateContentAsync(
+                var response = await client.Models.GenerateContentAsync(
                     model: ModelName,
                     contents: prompt
                 );
@@ -111,7 +151,13 @@ namespace BolNews.Web.Services
             string language = "en-US",
             CancellationToken cancellationToken = default)
         {
-            if (string.IsNullOrWhiteSpace(text) || _client is null)
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return Array.Empty<GrammarIssueDto>();
+            }
+
+            var client = await GetClientAsync(cancellationToken);
+            if (client is null)
             {
                 return Array.Empty<GrammarIssueDto>();
             }
@@ -154,7 +200,7 @@ namespace BolNews.Web.Services
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                var response = await _client.Models.GenerateContentAsync(
+                var response = await client.Models.GenerateContentAsync(
                     model: ModelName,
                     contents: prompt
                 );

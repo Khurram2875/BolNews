@@ -4,6 +4,7 @@ using CmsInstaller;
 // The installer never closes on its own: every problem is explained, logged and (where possible) can be retried.
 Console.OutputEncoding = Encoding.UTF8;
 var dryRun = args.Contains("--dry-run");
+var uninstall = args.Contains("--uninstall");
 string? appDirArgument = null;
 for (var i = 0; i < args.Length - 1; i++) if (args[i] == "--app-dir") appDirArgument = args[i + 1];
 
@@ -12,6 +13,7 @@ if (args.Contains("--help") || args.Contains("-h"))
     Console.WriteLine("CMS installer for Debian / Ubuntu servers");
     Console.WriteLine("  sudo ./installer                 run the guided installation");
     Console.WriteLine("  --app-dir /var/www/aspnetapp     skip the search and use this published website folder");
+    Console.WriteLine("  --uninstall                      remove a website created by this installer (service, Apache site, settings, database)");
     Console.WriteLine("  --dry-run                        ask the questions and show what would be done, changing nothing");
     return 0;
 }
@@ -35,8 +37,16 @@ var logPath = string.Empty;
 try
 {
     Shell.DryRun = dryRun;
-    Ui.Title(dryRun ? "CMS installer (dry run: nothing will be changed)" : "CMS installer");
-    Ui.Info("This guided installer sets up the database, web server, settings file and service for your website.");
+    var product = uninstall ? "CMS uninstaller" : "CMS installer";
+    Ui.Title(dryRun ? $"{product} (dry run: nothing will be changed)" : product);
+    if (uninstall)
+    {
+        Ui.Info("This removes a website that was set up by this installer. You see exactly what will go before anything is deleted.");
+    }
+    else
+    {
+        Ui.Info("This guided installer sets up the database, web server, settings file and service for your website.");
+    }
     Ui.Info("You can press Ctrl+C at any time; running it again is always safe.");
 
     if (!OperatingSystem.IsLinux() && !dryRun)
@@ -56,6 +66,14 @@ try
         Ui.Fail("This installer supports Debian and Ubuntu (it uses apt and Apache's Debian layout).");
         Ui.Info("On other systems, install MariaDB, Apache and the service by hand using docs/productization/installation.md.");
         return 2;
+    }
+
+    if (uninstall)
+    {
+        exitCode = await new Uninstaller(cts.Token).RunAsync();
+        Ui.Line();
+        Ui.PressEnter();
+        return exitCode;
     }
 
     var plan = Questions.Collect(appDirArgument, dryRun);

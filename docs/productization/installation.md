@@ -54,3 +54,17 @@ If installation stops after creating the database, rerun using the same database
 - Use a unique, high-entropy password for the DB application user and CMS administrator.
 - On a local database the users are created only for `localhost` and `127.0.0.1`. When you choose a remote database server you decide the allowed host (default `%`); restrict it where you can.
 - Keep the installer available only to deployment operators; remove temporary installer copies after installation if they are not part of the release process.
+
+## Removing a website (uninstaller)
+
+Run the same installer folder with `--uninstall` (add `--dry-run` to preview):
+
+```
+sudo ./cms-installer --uninstall
+```
+
+It finds websites created by the installer, lists everything that belongs to the chosen one, and asks you to type the database name before deleting. It removes the systemd service, the Apache site (after `configtest`, then reload), `/etc/<name>/` (settings, API keys, TLS) and `/var/lib/<name>/` (encryption keys), the database and its four accounts (with an optional compressed backup in `/root`), Apache logs and installer backup copies. Website files are removed only if you say yes. MariaDB, Apache and other sites are never touched.
+
+## Gemini key (grammar check)
+
+The Gemini key is optional. A publisher can add or remove it under **Publisher Settings > AI writing tools**; it is stored encrypted in the database and takes priority over `Gemini__ApiKey` in the environment file (the website cannot write that root-only file). Without any key the grammar button is hidden.

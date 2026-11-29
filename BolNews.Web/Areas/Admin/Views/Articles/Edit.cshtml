@@ -114,7 +114,7 @@
 						   class="form-label mb-0">
 					</label>
 
-					@if (AiService.IsConfigured)
+					@if (await AiService.IsConfiguredAsync())
 					{
 						<button type="button"
 								id="btnCheckGrammar"
