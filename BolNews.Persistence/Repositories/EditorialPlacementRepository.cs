@@ -63,7 +63,11 @@ namespace BolNews.Persistence.Repositories
         }
 
         public async Task<int> CountActivePlacementsAsync(string placementKey)
-            => await ActivePlacements(placementKey).CountAsync();
+            // Match GetActivePlacementsWithArticlesAsync: placements for unpublished or soft-deleted
+            // articles are hidden from editors and must not consume the visible pinning limit.
+            => await ActivePlacements(placementKey)
+                .Where(x => x.Article.IsPublished && !x.Article.IsDeleted)
+                .CountAsync();
 
         public Task AddAsync(EditorialPlacement placement)
         {
