@@ -168,6 +168,13 @@
                     .ToList();
             }
             <p class="text-muted">Choose which blocks appear on the home page, how many stories each holds, the column order, and where the poll and live events cards go. <strong>Pinned stories always show first</strong> and are never removed by these counts. Use <em>Preview unsaved changes</em> to check the result before saving.</p>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3" aria-label="Homepage layout templates">
+                <span class="fw-semibold me-1">Start with a template:</span>
+                <button type="button" class="btn btn-sm btn-outline-primary" data-home-layout-preset="newsroom">Newsroom</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" data-home-layout-preset="magazine">Magazine</button>
+                <span class="form-text ms-1">Loads a starting arrangement into the controls below. Review it in Preview, then save when ready.</span>
+            </div>
+            <div class="small text-success mb-2" id="homeLayoutPresetStatus" role="status" aria-live="polite"></div>
             <div class="row g-3">
                 <div class="col-lg-4"><div class="border rounded p-3 h-100">
                     <div class="fw-semibold mb-2">Latest rail</div>
@@ -533,6 +540,66 @@
     <script src="~/js/admin/css-catalog.js" asp-append-version="true"></script>
     <script src="~/js/admin/css-editor-init.js" asp-append-version="true"></script>
     <script src="~/js/admin/css-visual-editor.js" asp-append-version="true"></script>
+    <script>
+        (() => {
+            const presets = {
+                newsroom: {
+                    latest: true, latestCount: 12, topCount: 4, trending: true, trendingCount: 6,
+                    featured: true, featuredCount: 8, shows: false, order: 'top,latest,featured',
+                    poll: 'latest-top', live: 'latest-bottom', width: 292, widthMd: 245,
+                    categories: ['pakistan', 'world', 'business', 'sports', 'technology']
+                },
+                magazine: {
+                    latest: true, latestCount: 8, topCount: 2, trending: true, trendingCount: 4,
+                    featured: true, featuredCount: 12, shows: true, order: 'featured,top,latest',
+                    poll: 'featured-bottom', live: 'featured-top', width: 320, widthMd: 270,
+                    categories: ['entertainment', 'lifestyle', 'health', 'technology', 'sports']
+                }
+            };
+            const setValue = (name, value) => {
+                const field = document.querySelector(`[name="HomeLayout.${name}"]`);
+                if (field) field.value = value;
+            };
+            const setChecked = (name, value) => {
+                const field = document.querySelector(`[name="HomeLayout.${name}"]`);
+                if (field) field.checked = value;
+            };
+            document.querySelectorAll('[data-home-layout-preset]').forEach(button => button.addEventListener('click', () => {
+                const key = button.dataset.homeLayoutPreset;
+                const preset = presets[key];
+                if (!preset) return;
+                setChecked('LatestEnabled', preset.latest);
+                setValue('LatestCount', preset.latestCount);
+                setValue('TopCardCount', preset.topCount);
+                setChecked('ShowTrending', preset.trending);
+                setValue('TrendingCount', preset.trendingCount);
+                setChecked('FeaturedEnabled', preset.featured);
+                setValue('FeaturedCount', preset.featuredCount);
+                setChecked('ShowShows', preset.shows);
+                setValue('ColumnOrder', preset.order);
+                setValue('PollPlacement', preset.poll);
+                setValue('LivePlacement', preset.live);
+                setValue('SideColumnWidth', preset.width);
+                setValue('SideColumnWidthMd', preset.widthMd);
+                setChecked('CategoriesEnabled', true);
+
+                const chosen = new Set(preset.categories);
+                document.querySelectorAll('[name^="HomeLayout.Categories["]').forEach(field => {
+                    const match = field.name.match(/^HomeLayout\.Categories\[(\d+)\]\.(Enabled|Slug|Count|Order)$/);
+                    if (!match) return;
+                    const row = match[1];
+                    const kind = match[2];
+                    const slugField = document.querySelector(`[name="HomeLayout.Categories[${row}].Slug"]`);
+                    const slug = slugField?.value?.toLowerCase();
+                    if (kind === 'Enabled') field.checked = chosen.has(slug);
+                    if (kind === 'Count') field.value = key === 'magazine' ? 5 : 4;
+                    if (kind === 'Order') field.value = chosen.has(slug) ? String(preset.categories.indexOf(slug) + 1) : '100';
+                });
+                const status = document.getElementById('homeLayoutPresetStatus');
+                if (status) status.textContent = `${button.textContent.trim()} template loaded. Preview the homepage and save publisher settings to apply it.`;
+            }));
+        })();
+    </script>
     <script>
         (function () {
             const sel = document.getElementById('tts_provider');
