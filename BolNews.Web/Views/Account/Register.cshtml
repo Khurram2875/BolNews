@@ -18,7 +18,7 @@
         <!-- Header strip -->
         <div style="background:var(--bn-nav-bg);padding:24px;text-align:center;">
             <a href="/" style="font-family:'Playfair Display',Georgia,serif;font-size:26px;font-weight:800;color:#fff;text-decoration:none;">
-                @(await BrandSiteProfile.GetAsync()).SiteName
+                @((await BrandSiteProfile.GetAsync()).SiteName)
             </a>
         </div>
 
