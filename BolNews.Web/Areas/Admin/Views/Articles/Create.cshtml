@@ -2,7 +2,7 @@
 @inject BolNews.Web.Interfaces.IGeminiService AiService
 @using System.Text.Json
 @model BolNews.Web.Areas.Admin.ViewModels.ArticleVM
-<link href="~/css/site.css" rel="stylesheet" />
+<link href="~/css/site.min.css" rel="stylesheet" />
 @{
 	ViewData["Title"] = "Create Article";
 	Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
@@ -442,7 +442,7 @@
 </div>
 @section Scripts
 {
-	<script src="~/js/tag-editor.js" asp-append-version="true"></script>
+	<script src="~/js/tag-editor.min.js" asp-append-version="true"></script>
 	@await Html.PartialAsync("_ValidationScriptsPartial")
 	<script>
 
@@ -885,6 +885,6 @@
 
 	</script>
 
-	<script src="~/js/article-editor.js" asp-append-version="true"></script>
-	<script src="~/js/media-library-picker.js" asp-append-version="true"></script>
+	<script src="~/js/article-editor.min.js" asp-append-version="true"></script>
+	<script src="~/js/media-library-picker.min.js" asp-append-version="true"></script>
 }

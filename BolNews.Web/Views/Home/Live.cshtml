@@ -5,7 +5,7 @@
 }
 
 @section Styles {
-    <link rel="stylesheet" href="~/css/pages/@(ViewData["IsRtl"] is true ? "live.rtl.css" : "live.css")" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/pages/@(ViewData["IsRtl"] is true ? "live.rtl.min.css" : "live.min.css")" asp-append-version="true" />
 }
 
 <div class="site grid-container hfeed container" id="page">
@@ -51,5 +51,5 @@
 </div>
 
 @section Scripts {
-    <script src="~/js/pages/live.js" asp-append-version="true"></script>
+    <script src="~/js/pages/live.min.js" asp-append-version="true"></script>
 }

@@ -1,10 +1,13 @@
 {
   "name": "bolnews-css-editor",
   "private": true,
-  "description": "Bundles the CodeMirror 6 CSS editor used in Publisher Settings into one file under BolNews.Web/wwwroot/lib/bn-css-editor. Run: npm install && npm run build",
-  "scripts": { "build": "node build.mjs" },
+  "description": "Builds the publisher CSS editor and minified CMS frontend assets. Run: npm ci && npm run build",
+  "scripts": {
+    "build": "node build.mjs && node build-assets.mjs",
+    "build:editor": "node build.mjs",
+    "build:assets": "node build-assets.mjs"
+  },
   "devDependencies": {
-    "esbuild": "0.24.2",
     "@codemirror/autocomplete": "6.18.4",
     "@codemirror/commands": "6.7.1",
     "@codemirror/lang-css": "6.3.1",
@@ -12,6 +15,9 @@
     "@codemirror/lint": "6.8.4",
     "@codemirror/search": "6.5.8",
     "@codemirror/state": "6.5.0",
-    "@codemirror/view": "6.36.2"
+    "@codemirror/view": "6.36.2",
+    "esbuild": "0.24.2",
+    "postcss": "^8.5.34",
+    "postcss-discard-duplicates": "^8.0.4"
   }
 }

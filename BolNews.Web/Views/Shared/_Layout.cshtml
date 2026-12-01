@@ -115,12 +115,8 @@
     <link rel="icon" type="@(siteProfile.FaviconUrl.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) ? "image/svg+xml" : siteProfile.FaviconUrl.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/x-icon")" href="@Url.Content(siteProfile.FaviconUrl)" />
     @if (siteIsRtl) { <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.rtl.min.css" /> }
     else { <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" /> }
-    @if (siteIsRtl) { <link rel="stylesheet" href="~/css/site.rtl.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/rtl.css" asp-append-version="true" /> }
-    else { <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" /> }
-    @if (!Context.Request.Query.ContainsKey("nocss"))
-    {
-        <link rel="stylesheet" href="/site-theme.css" />
-    }
+    @if (siteIsRtl) { <link rel="stylesheet" href="~/css/site.rtl.min.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/rtl.min.css" asp-append-version="true" /> }
+    else { <link rel="stylesheet" href="~/css/site.min.css" asp-append-version="true" /> }
     <link rel="stylesheet" href="~/BolNews.Web.styles.css" asp-append-version="true" />
     <style>@Html.Raw(publisherThemeCss)</style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -137,6 +133,11 @@
     </noscript>
 
     @await RenderSectionAsync("Styles", required: false)
+    @if (!Context.Request.Query.ContainsKey("nocss"))
+    {
+        @* Publisher CSS is intentionally last so publisher settings can override every site and page style. *@
+        <link rel="stylesheet" href="/site-theme.css" />
+    }
 
     @{
         var baseUrl = UrlService.GetBaseUrl();
@@ -212,13 +213,13 @@
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/lazyload.js" asp-append-version="true"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    <script src="~/js/bookmarks.js" asp-append-version="true"></script>
-    <script src="~/js/theme.js" asp-append-version="true"></script>
+    <script src="~/js/lazyload.min.js" asp-append-version="true"></script>
+    <script src="~/js/site.min.js" asp-append-version="true"></script>
+    <script src="~/js/bookmarks.min.js" asp-append-version="true"></script>
+    <script src="~/js/theme.min.js" asp-append-version="true"></script>
     @if (ViewData["EnableTimedRefresh"] is true)
     {
-        <script src="~/js/public-page-refresh.js" asp-append-version="true"></script>
+        <script src="~/js/public-page-refresh.min.js" asp-append-version="true"></script>
     }
     @if (!string.IsNullOrWhiteSpace(siteProfile.AdScriptUrl))
     {

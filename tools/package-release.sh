@@ -13,6 +13,8 @@ rm -rf "$OUT"
 mkdir -p "$OUT"
 
 echo "Publishing the website ($RID, self-contained)..."
+python3 tools/build-rtl-css.py
+(cd "tools/css-editor" && npm ci && npm run build)
 dotnet publish BolNews.Web/BolNews.Web.csproj -c Release -r "$RID" --self-contained true -o "$OUT/website"
 
 echo "Publishing the installer ($RID, self-contained)..."

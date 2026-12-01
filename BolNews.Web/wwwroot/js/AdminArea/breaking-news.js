@@ -69,6 +69,10 @@ function initializeSelect2() {
 
 function wireDelete() {
 
+    function getAntiForgeryToken() {
+        return $("input[name='__RequestVerificationToken']").first().val() || "";
+    }
+
     $(document).on("click", ".deleteBtn", function () {
 
         let id = $(this).data("id");
@@ -91,6 +95,7 @@ function wireDelete() {
 
                 url: "/Admin/BreakingNews/Delete/" + id,
                 type: "POST",
+                headers: { "RequestVerificationToken": getAntiForgeryToken() },
 
                 success: function () {
 
@@ -124,6 +129,10 @@ function wireDelete() {
 
 function wireActivateDeactivate() {
 
+    function getAntiForgeryToken() {
+        return $("input[name='__RequestVerificationToken']").first().val() || "";
+    }
+
     $(document).on("click", ".activateBtn", function () {
 
         let id = $(this).data("id");
@@ -138,6 +147,7 @@ function wireActivateDeactivate() {
 
             url: url + id,
             type: "POST",
+            headers: { "RequestVerificationToken": getAntiForgeryToken() },
 
             success: function () {
 
