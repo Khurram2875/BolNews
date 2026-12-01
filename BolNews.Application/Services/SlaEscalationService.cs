@@ -54,6 +54,10 @@ namespace BolNews.Application.Services
                     await HandleUnderReviewAsync(article);
                     break;
 
+                case ArticleWorkflowStatus.EditorApprovalPending:
+                    await HandleEditorApprovalAsync(article);
+                    break;
+
                 case ArticleWorkflowStatus.FactCheckPending:
                     await HandleFactCheckAsync(article);
                     break;
@@ -113,6 +117,23 @@ namespace BolNews.Application.Services
             }
 
             article.FactCheckEscalatedAt = DateTime.UtcNow;
+        }
+
+        private async Task HandleEditorApprovalAsync(Article article)
+        {
+            if (article.ReviewEscalatedAt.HasValue)
+                return;
+
+            if (!string.IsNullOrWhiteSpace(article.ReviewerUserId))
+            {
+                await _notificationService.NotifyAsync(
+                    article.ReviewerUserId,
+                    "Editor Approval SLA Breached",
+                    $"Article '{article.Title}' is overdue for editor approval.",
+                    $"/Admin/Articles/Edit/{article.Id}");
+            }
+
+            article.ReviewEscalatedAt = DateTime.UtcNow;
         }
 
         private async Task HandleApprovedAsync(Article article)

@@ -8,9 +8,26 @@ namespace BolNews.Web.Areas.Admin.ViewModels
         public int Id { get; set; }
 
         [Required]
+        [StringLength(200)]
         public string Name { get; set; }
 
+        [StringLength(2000)]
         public string? Bio { get; set; }
+
+        [StringLength(120)]
+        public string? JobTitle { get; set; }
+
+        [StringLength(500), Url]
+        public string? FacebookUrl { get; set; }
+
+        [StringLength(500), Url]
+        public string? InstagramUrl { get; set; }
+
+        [StringLength(500), Url]
+        public string? XUrl { get; set; }
+
+        [StringLength(500), Url]
+        public string? LinkedInUrl { get; set; }
 
         public string? ProfileImageUrl { get; set; }
         public IFormFile? ImageFile { get; set; }

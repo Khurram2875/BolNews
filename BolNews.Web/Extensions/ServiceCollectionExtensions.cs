@@ -33,6 +33,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAnalyticsService, AnalyticsService>();
         services.AddScoped<IAdService, AdService>();
         services.AddScoped<SiteProfileService>();
+        services.AddScoped<IEditorialWorkflowSettingsProvider, EditorialWorkflowSettingsProvider>();
         services.AddHttpClient(BolNews.Web.Services.Tts.TtsHttp.ClientName, c => c.Timeout = TimeSpan.FromSeconds(120));
         services.AddSingleton<BolNews.Web.Services.Tts.TtsKeyProtector>();
         services.AddSingleton<BolNews.Web.Services.Tts.TtsUsageTracker>();

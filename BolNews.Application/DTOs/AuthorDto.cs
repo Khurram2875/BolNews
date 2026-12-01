@@ -18,6 +18,11 @@ namespace BolNews.Application.DTOs
 
         public string Bio { get; set; } = string.Empty;
         public string? ProfileImageUrl { get; set; }
+        public string? JobTitle { get; set; }
+        public string? FacebookUrl { get; set; }
+        public string? InstagramUrl { get; set; }
+        public string? XUrl { get; set; }
+        public string? LinkedInUrl { get; set; }
 
         /// <summary>Populated only when articles are explicitly included.</summary>
         public ICollection<Article>? Articles { get; set; }

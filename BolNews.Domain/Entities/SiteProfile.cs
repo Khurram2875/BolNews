@@ -1,5 +1,7 @@
 namespace BolNews.Domain.Entities;
 
+using BolNews.Domain.Enums;
+
 /// <summary>
 /// Per-installation newsroom identity and public-facing customization.
 /// Each commercial customer deployment owns its own database/profile.
@@ -7,6 +9,8 @@ namespace BolNews.Domain.Entities;
 public class SiteProfile
 {
     public int Id { get; set; }
+    /// <summary>Article review and direct-publishing policy selected by the publisher.</summary>
+    public EditorialWorkflowMode EditorialWorkflowMode { get; set; } = EditorialWorkflowMode.AuthorAndSubEditorDirect;
     public string SiteName { get; set; } = "Newsroom";
     public string ShortName { get; set; } = "Newsroom";
     public string Tagline { get; set; } = "Latest news and updates";

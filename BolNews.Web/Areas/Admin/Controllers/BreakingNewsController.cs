@@ -141,6 +141,28 @@ namespace BolNews.Web.Areas.Admin.Controllers
                 success = true
             });
         }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> BulkDelete(int[]? ids)
+        {
+            var selectedIds = (ids ?? Array.Empty<int>())
+                .Where(id => id > 0)
+                .Distinct()
+                .ToArray();
+
+            if (selectedIds.Length == 0)
+            {
+                TempData["Error"] = "Select at least one ticker to delete.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var userId = _userManager.GetUserId(User)!;
+            foreach (var id in selectedIds)
+                await _breakingNewsService.DeleteAsync(id, userId);
+
+            TempData["Success"] = $"Deleted {selectedIds.Length} selected ticker(s).";
+            return RedirectToAction(nameof(Index));
+        }
         [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Activate(int id)
         {

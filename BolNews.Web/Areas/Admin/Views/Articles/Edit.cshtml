@@ -1,5 +1,6 @@
 ﻿@using BolNews.Domain.Common
 @inject BolNews.Web.Interfaces.IGeminiService AiService
+@inject BolNews.Application.Interfaces.IEditorialWorkflowSettingsProvider WorkflowSettings
 @using BolNews.Domain.Enums
 @using System.Text.Json
 @model BolNews.Web.Areas.Admin.ViewModels.ArticleVM
@@ -12,10 +13,12 @@
 	var isEditor = User.IsInRole(Roles.Editor);
 	var isSubEditor = User.IsInRole(Roles.SubEditor);
 	var isAuthor = User.IsInRole(Roles.Author);
+	var workflowMode = await WorkflowSettings.GetModeAsync();
 
-	var canPublish = isAdmin || isEditor || isSubEditor;
+	var legacyAuthor = workflowMode == EditorialWorkflowMode.LegacyEditorial && isAuthor;
+	var canPublish = isAdmin || isEditor || (isSubEditor && !legacyAuthor) || (workflowMode == EditorialWorkflowMode.AuthorDirect && isAuthor);
 	var canEditorsPick = isAdmin || isEditor;
-	var canFactCheck = isAdmin || isEditor || isSubEditor;
+	var canFactCheck = isAdmin || isEditor || (isSubEditor && !legacyAuthor);
 }
 <div class="alert alert-info">
 	<strong>Editing Lock Active</strong><br />

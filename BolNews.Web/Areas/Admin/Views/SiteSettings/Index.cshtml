@@ -52,6 +52,23 @@
             <div class="col-md-6"><label asp-for="CopyrightText" class="form-label">Copyright text</label><input asp-for="CopyrightText" class="form-control" /></div>
         </div></div>
 
+        <div class="card shadow-sm mb-4"><div class="card-header fw-semibold">Article publishing workflow</div><div class="card-body row g-3">
+            <div class="col-lg-8">
+                <label asp-for="EditorialWorkflowMode" class="form-label">Workflow policy</label>
+                <select asp-for="EditorialWorkflowMode" class="form-select">
+                    <option value="0">Author post directly</option>
+                    <option value="1">Author + Sub-editor role post directly</option>
+                    <option value="2">Legacy editorial workflow</option>
+                </select>
+                <div class="form-text">Choose how articles move from draft to publication. Existing articles keep their current status when this setting changes.</div>
+            </div>
+            <div class="col-lg-8 small text-muted">
+                <div><strong>Author post directly:</strong> any Author can publish and update their own articles.</div>
+                <div><strong>Author + Sub-editor:</strong> direct author publishing requires both roles; this is the current default.</div>
+                <div><strong>Legacy editorial workflow:</strong> Authors submit drafts; Sub-editors review, optionally send for fact-checking, publish directly, or send to Editors. Author accounts only see and edit their own articles.</div>
+            </div>
+        </div></div>
+
         <div class="card shadow-sm mb-4"><div class="card-header fw-semibold">Public navigation categories</div><div class="card-body">
             <p class="text-muted">Home and Latest stay fixed. Choose up to nine parent categories below; their slot numbers set the display order. Leave a slot blank to show fewer categories.</p>
             <div class="row g-3">

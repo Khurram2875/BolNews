@@ -33,6 +33,14 @@
     <li class="nav-item">
         <div class="collapse @(adminOpen ? "show" : "")" id="@adminMenuId">
             <ul class="nav flex-column">
+    @if (User.IsInRole("Author"))
+    {
+        <li class="nav-item">
+            <a class="nav-link" asp-area="" asp-controller="Author" asp-action="Profile">
+                <i class="bi bi-person-circle me-2"></i> My Author Profile
+            </a>
+        </li>
+    }
                 <li class="nav-item">
                     <a class="nav-link @IsActive("Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
                         <i class="bi bi-speedometer2 me-2"></i> Dashboard

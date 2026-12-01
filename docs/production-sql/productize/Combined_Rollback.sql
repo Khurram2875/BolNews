@@ -2,6 +2,33 @@
 -- MySQL / MariaDB. Back up the database first. Run top to bottom, once.
 -- Each section is guarded by __EFMigrationsHistory where its source script is; do not reorder.
 
+-- ======== BEGIN BolNews.Persistence/Migrations/20261201130000_ConfigurableEditorialWorkflow.cs ========
+START TRANSACTION;
+
+ALTER TABLE `SiteProfiles` DROP COLUMN `EditorialWorkflowMode`;
+
+DELETE FROM `__EFMigrationsHistory`
+WHERE `MigrationId` = '20261201130000_ConfigurableEditorialWorkflow';
+
+COMMIT;
+-- ======== END BolNews.Persistence/Migrations/20261201130000_ConfigurableEditorialWorkflow.cs ========
+
+-- ======== BEGIN BolNews.Persistence/Migrations/20261201120000_AddAuthorProfileLinks.cs ========
+START TRANSACTION;
+
+ALTER TABLE `Authors`
+    DROP COLUMN `LinkedInUrl`,
+    DROP COLUMN `XUrl`,
+    DROP COLUMN `InstagramUrl`,
+    DROP COLUMN `FacebookUrl`,
+    DROP COLUMN `JobTitle`;
+
+DELETE FROM `__EFMigrationsHistory`
+WHERE `MigrationId` = '20261201120000_AddAuthorProfileLinks';
+
+COMMIT;
+-- ======== END BolNews.Persistence/Migrations/20261201120000_AddAuthorProfileLinks.cs ========
+
 
 -- ======== BEGIN docs/production-sql/20261129000000_AddPublisherEmail_Rollback.sql ========
 START TRANSACTION;

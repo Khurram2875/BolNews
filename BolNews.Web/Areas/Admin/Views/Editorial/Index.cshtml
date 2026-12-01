@@ -525,6 +525,20 @@
                                             </button>
                                         </form>
 
+                                        <form asp-action="Transition" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="articleId" value="@item.Id" />
+                                            <input type="hidden" name="targetStatus" value="EditorApprovalPending" />
+                                            <button class="badge bg-secondary">Send to editors</button>
+                                        </form>
+
+                                        <form asp-action="Transition" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="articleId" value="@item.Id" />
+                                            <input type="hidden" name="targetStatus" value="Published" />
+                                            <button class="badge bg-success">Publish now</button>
+                                        </form>
+
                                         <button type="button"
                                                 class="badge bg-danger"
                                                 onclick="openRejectModal(@item.Id)">
@@ -661,21 +675,16 @@
                                             Review
                                         </a>
 
-                                        <form asp-action="Transition" method="post">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="articleId" value="@item.Id" />
-                                            <input type="hidden" name="targetStatus" value="Approved" />
-
-                                            <button class="badge bg-success">
-                                                Approve
-                                            </button>
-                                        </form>
-
-                                        <button type="button"
-                                                class="badge bg-danger"
-                                                onclick="openRejectModal(@item.Id)">
-                                            Reject
-                                        </button>
+                                        @if (User.IsInRole(BolNews.Domain.Common.Roles.Admin) || User.IsInRole(BolNews.Domain.Common.Roles.Editor) || User.IsInRole(BolNews.Domain.Common.Roles.Factchecker))
+                                        {
+                                            <form asp-action="Transition" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="articleId" value="@item.Id" />
+                                                <input type="hidden" name="targetStatus" value="UnderReview" />
+                                                <button class="badge bg-success">Return to sub-editor</button>
+                                            </form>
+                                            <button type="button" class="badge bg-danger" onclick="openRejectModal(@item.Id)">Reject</button>
+                                        }
 
                                     </div>
                                 </td>
@@ -690,6 +699,46 @@
             }
         </div>
     </div>
+
+    @if (User.IsInRole(BolNews.Domain.Common.Roles.Admin) || User.IsInRole(BolNews.Domain.Common.Roles.Editor))
+    {
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-secondary text-white">Editor Approval (@Model.EditorApprovalPending.Count)</div>
+        <div class="card-body">
+            @if (Model.EditorApprovalPending.Any())
+            {
+                <div class="table-responsive"><table class="table table-sm align-middle">
+                    <thead><tr><th>Article</th><th>Author</th><th>Category</th><th>Actions</th></tr></thead>
+                    <tbody>
+                    @foreach (var item in Model.EditorApprovalPending)
+                    {
+                        <tr>
+                            <td><a asp-area="Admin" asp-controller="Articles" asp-action="Edit" asp-route-id="@item.Id">@item.Title</a></td>
+                            <td>@item.AuthorName</td><td>@item.CategoryName</td>
+                            <td class="d-flex flex-wrap gap-1">
+                                @foreach (var action in new[] { (Status: "Approved", Label: "Approve", Css: "success"), (Status: "Published", Label: "Post now", Css: "primary"), (Status: "UnderReview", Label: "Return to sub-editor", Css: "warning") })
+                                {
+                                    <form asp-action="Transition" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="articleId" value="@item.Id" />
+                                        <input type="hidden" name="targetStatus" value="@action.Status" />
+                                        <button class="btn btn-sm btn-@action.Css">@action.Label</button>
+                                    </form>
+                                }
+                                <button type="button" class="btn btn-sm btn-danger" onclick="openRejectModal(@item.Id)">Reject</button>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table></div>
+            }
+            else
+            {
+                <p class="text-muted mb-0">No articles awaiting editor approval.</p>
+            }
+        </div>
+    </div>
+    }
 
     <!-- APPROVED -->
     <div class="card mb-4 shadow-sm">

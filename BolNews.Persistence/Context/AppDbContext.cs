@@ -81,6 +81,7 @@ namespace BolNews.Persistence.Context
                 entity.ToTable("SiteProfiles");
                 entity.HasKey(x => x.Id);
                 entity.Property(x => x.SiteName).HasMaxLength(160).IsRequired();
+                entity.Property(x => x.EditorialWorkflowMode).HasDefaultValue(BolNews.Domain.Enums.EditorialWorkflowMode.AuthorAndSubEditorDirect);
                 entity.Property(x => x.ShortName).HasMaxLength(80).IsRequired();
                 entity.Property(x => x.Tagline).HasMaxLength(300).IsRequired();
                 entity.Property(x => x.HeaderLogoUrl).HasMaxLength(512).IsRequired();

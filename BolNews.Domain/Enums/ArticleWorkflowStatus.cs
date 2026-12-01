@@ -15,6 +15,7 @@ namespace BolNews.Domain.Enums
         Approved = 4,
         Rejected = 5,
         Published = 6,
-        Archived = 7
+        Archived = 7,
+        EditorApprovalPending = 8
     }
 }

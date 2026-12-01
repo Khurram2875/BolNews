@@ -26,6 +26,7 @@
 					<th>
 						Author Name
 					</th>
+					<th>Professional title</th>
 					<th>
 						Bio
 					</th>
@@ -57,6 +58,7 @@
 						<td>
 							@Html.DisplayFor(modelItem => item.Name)
 						</td>
+						<td>@item.JobTitle</td>
 						<td style="max-width:700px">
 							@Html.DisplayFor(modelItem => item.Bio)
 						</td>

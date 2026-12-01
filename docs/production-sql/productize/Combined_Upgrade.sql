@@ -445,3 +445,32 @@ VALUES ('20261129000000_AddPublisherEmail', '8.0.25');
 
 COMMIT;
 -- ======== END docs/production-sql/20261129000000_AddPublisherEmail.sql ========
+
+-- ======== BEGIN BolNews.Persistence/Migrations/20261201120000_AddAuthorProfileLinks.cs ========
+-- Optional author professional title and social profile links.
+START TRANSACTION;
+
+ALTER TABLE `Authors`
+    ADD COLUMN `JobTitle` varchar(120) CHARACTER SET utf8mb4 NULL,
+    ADD COLUMN `FacebookUrl` varchar(500) CHARACTER SET utf8mb4 NULL,
+    ADD COLUMN `InstagramUrl` varchar(500) CHARACTER SET utf8mb4 NULL,
+    ADD COLUMN `XUrl` varchar(500) CHARACTER SET utf8mb4 NULL,
+    ADD COLUMN `LinkedInUrl` varchar(500) CHARACTER SET utf8mb4 NULL;
+
+INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+VALUES ('20261201120000_AddAuthorProfileLinks', '8.0.25');
+
+COMMIT;
+-- ======== END BolNews.Persistence/Migrations/20261201120000_AddAuthorProfileLinks.cs ========
+
+-- ======== BEGIN BolNews.Persistence/Migrations/20261201130000_ConfigurableEditorialWorkflow.cs ========
+START TRANSACTION;
+
+ALTER TABLE `SiteProfiles`
+    ADD COLUMN `EditorialWorkflowMode` int NOT NULL DEFAULT 1;
+
+INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+VALUES ('20261201130000_ConfigurableEditorialWorkflow', '8.0.25');
+
+COMMIT;
+-- ======== END BolNews.Persistence/Migrations/20261201130000_ConfigurableEditorialWorkflow.cs ========

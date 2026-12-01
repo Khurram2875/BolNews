@@ -90,6 +90,10 @@ namespace BolNews.Web.Areas.Admin.Controllers
                         .Where(x => x.WorkflowStatus == ArticleWorkflowStatus.Approved)
                         .ToList(),
 
+                EditorApprovalPending = queue
+                        .Where(x => x.WorkflowStatus == ArticleWorkflowStatus.EditorApprovalPending)
+                        .ToList(),
+
                 PublishedToday = 0, // temporary placeholder
 
                 Analytics = await _analyticsService.GetAnalyticsAsync()

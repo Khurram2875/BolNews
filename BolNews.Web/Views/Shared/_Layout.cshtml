@@ -27,8 +27,28 @@
 <html lang="@siteLang" dir="@(siteIsRtl ? "rtl" : "ltr")" data-theme="@publisherThemeName">
 <head>
     @{
-        var defaultImage = $"{UrlService.GetBaseUrl()}/default-og.jpg";
-        var ogImage = ViewBag.OgImage ?? defaultImage;
+        var siteBaseUrl = UrlService.GetBaseUrl().TrimEnd('/');
+        var defaultImage = $"{siteBaseUrl}/images/logo-black.png";
+        var requestedOgImage = ViewBag.OgImage as string;
+
+        string ResolveSocialImageUrl(string? imageUrl)
+        {
+            if (string.IsNullOrWhiteSpace(imageUrl))
+                return defaultImage;
+
+            if (!Uri.TryCreate(imageUrl, UriKind.Absolute, out var absoluteImageUrl))
+            {
+                if (!Uri.TryCreate(siteBaseUrl + "/", UriKind.Absolute, out var baseUri) ||
+                    !Uri.TryCreate(baseUri, imageUrl, out absoluteImageUrl))
+                    return defaultImage;
+            }
+
+            return absoluteImageUrl.Scheme is "http" or "https"
+                ? absoluteImageUrl.AbsoluteUri
+                : defaultImage;
+        }
+
+        var ogImage = ResolveSocialImageUrl(requestedOgImage);
     }
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -88,6 +108,7 @@
     <meta property="og:type" content="@ogType" />
     <meta property="og:url" content="@canonicalUrl" />
     <meta property="og:image" content="@ogImage" />
+    <meta property="og:image:alt" content="@(ViewBag.OgImageAlt ?? pageTitle)" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="675" />
 
@@ -104,6 +125,7 @@
     <meta name="twitter:title" content="@pageTitle" />
     <meta name="twitter:description" content="@pageDescription" />
     <meta name="twitter:image" content="@ogImage" />
+    <meta name="twitter:image:alt" content="@(ViewBag.OgImageAlt ?? pageTitle)" />
 
     @if (!string.IsNullOrWhiteSpace(ViewBag.MetaKeywords as string))
     {

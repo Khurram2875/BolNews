@@ -3,6 +3,7 @@ using BolNews.Application.Common.Helpers;
 using BolNews.Application.Interfaces;
 using BolNews.Domain.Common;
 using BolNews.Domain.Entities;
+using BolNews.Domain.Enums;
 using BolNews.Web.Helpers;
 using BolNews.Web.Services;
 using BolNews.Web.Services.Tts;
@@ -207,6 +208,8 @@ public sealed class SiteSettingsController(
 
         if (string.IsNullOrWhiteSpace(model.SiteName) || string.IsNullOrWhiteSpace(model.ShortName))
             ModelState.AddModelError(nameof(model.SiteName), "Enter the publisher name and short name.");
+        if (!Enum.IsDefined(model.EditorialWorkflowMode))
+            ModelState.AddModelError(nameof(model.EditorialWorkflowMode), "Choose a supported editorial workflow.");
         if (!IsColor(model.PrimaryColor) || !IsColor(model.AccentColor))
             ModelState.AddModelError(nameof(model.PrimaryColor), "Brand colors must use the #RRGGBB format.");
         if (!PublisherThemeCatalog.ThemeNames.Contains(model.ThemeName, StringComparer.OrdinalIgnoreCase))

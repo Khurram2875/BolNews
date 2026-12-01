@@ -23,6 +23,7 @@ namespace BolNews.Application.Services
         private readonly IWorkflowTransitionService _workflowTransitionService;
         private readonly IEditorialAssignmentService _editorialAssignmentService;
         private readonly ISlaService _slaService;
+        private readonly IEditorialWorkflowSettingsProvider _workflowSettings;
         private readonly IEditorialPlacementRepository? _editorialPlacementRepository;
         private readonly ITagService? _tagService;
         private readonly ILogger<ArticleService> _logger;
@@ -39,13 +40,11 @@ namespace BolNews.Application.Services
 
         private bool IsAuthor(IList<string> roles)
             => roles.Contains(Roles.Author);
-        private void ValidateArticleEditPermission(
-    Article article,
-    string currentUserId,
-    IList<string> roles)
+        private void ValidateArticleEditPermission(Article article, string currentUserId, IList<string> roles, EditorialWorkflowMode workflowMode)
         {
             // Editorial roles have full edit authority
-            if (IsAdmin(roles) || IsEditor(roles) || IsSubEditor(roles))
+            if (IsAdmin(roles) || IsEditor(roles) ||
+                (IsSubEditor(roles) && workflowMode != EditorialWorkflowMode.LegacyEditorial))
                 return;
 
             // Author rules
@@ -58,6 +57,9 @@ namespace BolNews.Application.Services
                     throw new UnauthorizedAccessException(
                         "Authors can only edit their own articles.");
                 }
+
+                if (workflowMode != EditorialWorkflowMode.LegacyEditorial)
+                    return;
 
                 var editableStatuses = new[]
                 {
@@ -76,7 +78,7 @@ namespace BolNews.Application.Services
 
             throw new UnauthorizedAccessException("Access denied.");
         }
-        private void ApplyEditorialControls(Article article, ArticleDto dto, IList<string> roles)
+        private void ApplyEditorialControls(Article article, ArticleDto dto, IList<string> roles, bool authorPublishing = false)
         {
             if (IsAdmin(roles) || IsEditor(roles))
             {
@@ -134,12 +136,14 @@ namespace BolNews.Application.Services
                 article.IsEditorsPick = false;
                 article.EditorialPriority = 0;
                 article.IsFactChecked = false;
-                article.IsPublished = false;
-                article.PublishedAt = null;
+                article.IsPublished = authorPublishing && dto.IsPublished;
+                article.WorkflowStatus = article.IsPublished ? ArticleWorkflowStatus.Published :
+                    dto.SubmitForReview ? ArticleWorkflowStatus.Submitted : ArticleWorkflowStatus.Draft;
+                article.PublishedAt = article.IsPublished ? article.PublishedAt ?? DateTime.UtcNow : null;
             }
         }
         #endregion
-        public ArticleService(IArticleRepository repo, IMemoryCache cache, IArticleScoringService articleScoringService, IArticleRevisionService articleRevisionService, IAuthorService authorService, INotificationService notificationService, IWorkflowTransitionService workflowTransitionService, IEditorialAssignmentService editorialAssignmentService, ISlaService slaService, IEditorialPlacementRepository? editorialPlacementRepository = null, ITagService? tagService = null, ILogger<ArticleService>? logger = null)
+        public ArticleService(IArticleRepository repo, IMemoryCache cache, IArticleScoringService articleScoringService, IArticleRevisionService articleRevisionService, IAuthorService authorService, INotificationService notificationService, IWorkflowTransitionService workflowTransitionService, IEditorialAssignmentService editorialAssignmentService, ISlaService slaService, IEditorialWorkflowSettingsProvider workflowSettings, IEditorialPlacementRepository? editorialPlacementRepository = null, ITagService? tagService = null, ILogger<ArticleService>? logger = null)
         {
             _repo = repo;
             _cache = cache;
@@ -150,6 +154,7 @@ namespace BolNews.Application.Services
             _workflowTransitionService = workflowTransitionService;
             _editorialAssignmentService = editorialAssignmentService;
             _slaService = slaService;
+            _workflowSettings = workflowSettings;
             _editorialPlacementRepository = editorialPlacementRepository;
             _tagService = tagService;
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -158,6 +163,9 @@ namespace BolNews.Application.Services
 
         public async Task<int> CreateAsync(ArticleDto dto, string currentUserId,IList<string> roles)
         {
+            var workflowMode = await _workflowSettings.GetModeAsync();
+            var authorPublishing = CanAuthorPublish(workflowMode, roles);
+            var effectiveRoles = GetEffectiveArticleRoles(workflowMode, roles);
             int authorId = dto.AuthorId;
             if (IsAuthor(roles))
             {
@@ -179,7 +187,7 @@ namespace BolNews.Application.Services
 
                 authorId = author.Id;
             }
-            var workflowStatus = DetermineInitialWorkflowStatus(dto, roles);
+            var workflowStatus = DetermineInitialWorkflowStatus(dto, effectiveRoles, authorPublishing);
             var article = new Article
             {
                 Title = dto.Title,
@@ -208,7 +216,7 @@ namespace BolNews.Application.Services
             {
                 article.SubmittedAt = DateTime.UtcNow;
             }
-            ApplyEditorialControls(article, dto, roles);
+            ApplyEditorialControls(article, dto, effectiveRoles, authorPublishing);
 
             await _articleScoringService.CalculateScoresAsync(article);
 
@@ -231,12 +239,15 @@ namespace BolNews.Application.Services
 
         public async Task UpdateAsync(ArticleDto dto, string currentUserId, IList<string> roles, string? changeReason = null)
         {
+            var workflowMode = await _workflowSettings.GetModeAsync();
+            var authorPublishing = CanAuthorPublish(workflowMode, roles);
+            var effectiveRoles = GetEffectiveArticleRoles(workflowMode, roles);
             var article = await _repo.FindByIdAsync(dto.Id);
             if (article == null)
                 throw new InvalidOperationException(
                     $"Article with id {dto.Id} was not found.");
 
-            ValidateArticleEditPermission(article, currentUserId, roles);
+            ValidateArticleEditPermission(article, currentUserId, effectiveRoles, workflowMode);
 
             await _articleRevisionService.CreateSnapshotAsync(
                     article,
@@ -264,8 +275,8 @@ namespace BolNews.Application.Services
             article.UpdatedAt = DateTime.UtcNow;
             article.UpdatedBy = currentUserId;
 
-            ApplyEditorialControls(article, dto, roles);
-            if (IsAuthor(roles) && dto.SubmitForReview)
+            ApplyEditorialControls(article, dto, effectiveRoles, authorPublishing);
+            if (IsAuthor(effectiveRoles) && dto.SubmitForReview)
             {
                 article.WorkflowStatus = ArticleWorkflowStatus.Submitted;
                 article.WorkflowComment = null;
@@ -392,9 +403,11 @@ namespace BolNews.Application.Services
 
         public async Task<IEnumerable<ArticleDto>> GetAllAsync(string userId, IList<string> roles)
         {
+            var workflowMode = await _workflowSettings.GetModeAsync();
             var all = await _repo.GetAllAsync();
             IEnumerable<Article> filtered;
-            if (roles.Contains(Roles.Admin) || roles.Contains(Roles.Editor) || roles.Contains(Roles.SubEditor))
+            if (roles.Contains(Roles.Admin) || roles.Contains(Roles.Editor) ||
+                (roles.Contains(Roles.SubEditor) && !(workflowMode == EditorialWorkflowMode.LegacyEditorial && roles.Contains(Roles.Author))))
                 filtered = all;
             else if (roles.Contains(Roles.Author))
                 filtered = all.Where(a => a.Author?.UserId == userId);
@@ -657,25 +670,26 @@ namespace BolNews.Application.Services
 
         public async Task<bool> CanEditAsync(int articleId, string userId, IList<string> roles)
         {
+            var workflowMode = await _workflowSettings.GetModeAsync();
             var article = await _repo.FindByIdAsync(articleId);
 
             if (article == null)
                 return false;
 
-            if (roles.Contains(Roles.Admin) ||
-                roles.Contains(Roles.Editor) ||
-                roles.Contains(Roles.SubEditor))
+            if (roles.Contains(Roles.Admin) || roles.Contains(Roles.Editor))
             {
                 return true;
             }
 
+            if (roles.Contains(Roles.SubEditor) &&
+                !(workflowMode == EditorialWorkflowMode.LegacyEditorial && roles.Contains(Roles.Author)))
+                return true;
+
             if (roles.Contains(Roles.Author))
             {
-                return article.Author?.UserId == userId &&
-                     (
-                       article.WorkflowStatus == ArticleWorkflowStatus.Draft ||
-                       article.WorkflowStatus == ArticleWorkflowStatus.Rejected
-                    );
+                if (article.Author?.UserId != userId) return false;
+                if (workflowMode != EditorialWorkflowMode.LegacyEditorial) return true;
+                return article.WorkflowStatus == ArticleWorkflowStatus.Draft || article.WorkflowStatus == ArticleWorkflowStatus.Rejected;
             }
             return false;
         }
@@ -774,12 +788,35 @@ namespace BolNews.Application.Services
 
             return ArticleWorkflowStatus.Draft;
         }
+
+        private ArticleWorkflowStatus DetermineInitialWorkflowStatus(ArticleDto dto, IList<string> roles, bool authorPublishing)
+        {
+            if (IsAuthor(roles) && authorPublishing && dto.IsPublished)
+                return ArticleWorkflowStatus.Published;
+            return DetermineInitialWorkflowStatus(dto, roles);
+        }
+
+        private static bool CanAuthorPublish(EditorialWorkflowMode mode, IList<string> roles) =>
+            roles.Contains(Roles.Author) &&
+            (mode == EditorialWorkflowMode.AuthorDirect ||
+             mode == EditorialWorkflowMode.AuthorAndSubEditorDirect && roles.Contains(Roles.SubEditor));
+
+        private static IList<string> GetEffectiveArticleRoles(EditorialWorkflowMode mode, IList<string> roles)
+        {
+            if (mode != EditorialWorkflowMode.LegacyEditorial || !roles.Contains(Roles.Author) || !roles.Contains(Roles.SubEditor))
+                return roles;
+            // Legacy mode treats dual-role accounts as Authors. Dedicated Sub-editor accounts retain newsroom-wide access.
+            return roles.Where(role => !string.Equals(role, Roles.SubEditor, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
         private bool IsFactChecker(IList<string> roles)
         {
             return roles.Contains(Roles.Factchecker);
         }
         public async Task<List<EditorialQueueDto>> GetEditorialQueueAsync(IList<string> roles)
         {
+            var workflowMode = await _workflowSettings.GetModeAsync();
+            if (workflowMode == EditorialWorkflowMode.LegacyEditorial && roles.Contains(Roles.Author) && roles.Contains(Roles.SubEditor))
+                roles = roles.Where(role => !string.Equals(role, Roles.SubEditor, StringComparison.OrdinalIgnoreCase)).ToList();
             if (!(IsAdmin(roles) ||
                   IsEditor(roles) ||
                   IsSubEditor(roles) ||
@@ -792,7 +829,8 @@ namespace BolNews.Application.Services
                 ArticleWorkflowStatus.Submitted,
                 ArticleWorkflowStatus.UnderReview,
                 ArticleWorkflowStatus.FactCheckPending,
-                ArticleWorkflowStatus.Approved);
+                ArticleWorkflowStatus.Approved,
+                ArticleWorkflowStatus.EditorApprovalPending);
 
             return articles.Select(a => new EditorialQueueDto
             {
@@ -939,9 +977,10 @@ namespace BolNews.Application.Services
         }
         public async Task<(List<ArticleListDto> Articles, int TotalCount)> GetPagedAsync(string userId, IList<string> roles, int page, int pageSize, string? search = null, int? authorId = null, int? categoryId = null, DateTime? publishedDate = null, DateTime? toDate=null)
         {
+            var workflowMode = await _workflowSettings.GetModeAsync();
             if (IsAdmin(roles) ||
                 IsEditor(roles) ||
-                IsSubEditor(roles))
+                (IsSubEditor(roles) && !(workflowMode == EditorialWorkflowMode.LegacyEditorial && IsAuthor(roles))))
             {
                 return await _repo.GetPagedAsync(
                     null,

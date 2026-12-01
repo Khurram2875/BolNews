@@ -41,6 +41,11 @@ namespace BolNews.Application.Services
                 Name = dto.Name,
                 Bio = dto.Bio,
                 ProfileImageUrl = dto.ProfileImageUrl,
+                JobTitle = dto.JobTitle,
+                FacebookUrl = dto.FacebookUrl,
+                InstagramUrl = dto.InstagramUrl,
+                XUrl = dto.XUrl,
+                LinkedInUrl = dto.LinkedInUrl,
                 UserId = dto.UserId,
                 Slug = NormalizeName(dto.Name),
                 CreatedAt = DateTime.UtcNow,
@@ -58,6 +63,11 @@ namespace BolNews.Application.Services
             entity.Name = dto.Name;
             entity.Bio = dto.Bio;
             entity.ProfileImageUrl = dto.ProfileImageUrl;
+            entity.JobTitle = dto.JobTitle;
+            entity.FacebookUrl = dto.FacebookUrl;
+            entity.InstagramUrl = dto.InstagramUrl;
+            entity.XUrl = dto.XUrl;
+            entity.LinkedInUrl = dto.LinkedInUrl;
             entity.UpdatedAt = DateTime.UtcNow;
             await _repo.UpdateAsync(entity);
             return dto;
@@ -88,6 +98,11 @@ namespace BolNews.Application.Services
             Slug = a.Slug,
             Bio = a.Bio,
             ProfileImageUrl = a.ProfileImageUrl,
+            JobTitle = a.JobTitle,
+            FacebookUrl = a.FacebookUrl,
+            InstagramUrl = a.InstagramUrl,
+            XUrl = a.XUrl,
+            LinkedInUrl = a.LinkedInUrl,
             Articles = includeArticles ? a.Articles : null,
             CreatedAt = a.CreatedAt,
             UpdatedAt = a.UpdatedAt,

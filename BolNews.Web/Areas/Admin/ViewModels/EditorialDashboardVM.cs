@@ -11,6 +11,7 @@ namespace BolNews.Web.Areas.Admin.ViewModels
         public List<EditorialQueueDto> FactCheckPending { get; set; } = new();
 
         public List<EditorialQueueDto> Approved { get; set; } = new();
+        public List<EditorialQueueDto> EditorApprovalPending { get; set; } = new();
 
         public int PublishedToday { get; set; }
         public OperationalAnalyticsDto Analytics { get; set; } = new();

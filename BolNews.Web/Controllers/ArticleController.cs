@@ -54,6 +54,9 @@ namespace BolNews.Web.Controllers
 
 
             ViewBag.OgImage = pageVM.Article.FeaturedImageXl;
+            ViewBag.OgImageAlt = string.IsNullOrWhiteSpace(pageVM.Article.FeaturedImageAltText)
+                ? pageVM.Article.Title
+                : pageVM.Article.FeaturedImageAltText;
             ViewBag.MetaTitle = string.IsNullOrWhiteSpace(pageVM.Article.MetaTitle)
                 ? pageVM.Article.Title
                 : pageVM.Article.MetaTitle;

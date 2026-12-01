@@ -14,6 +14,11 @@ namespace BolNews.Domain.Entities
         public string Name { get; set; }
         public string Slug { get; set; }
         public string Bio { get; set; }
+        public string? JobTitle { get; set; }
+        public string? FacebookUrl { get; set; }
+        public string? InstagramUrl { get; set; }
+        public string? XUrl { get; set; }
+        public string? LinkedInUrl { get; set; }
 
         public string? ProfileImageUrl { get; set; }
 

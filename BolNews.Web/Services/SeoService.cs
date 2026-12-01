@@ -232,10 +232,17 @@ namespace BolNews.Web.Services
                 @context = "https://schema.org",
                 @type = "Person",
                 name = author.Name,
+                jobTitle = author.JobTitle,
                 description = author.Bio,
                 image = ToAbsoluteUrl(author.ProfileImage, author.BaseUrl),
                 url = $"{author.BaseUrl.TrimEnd('/')}/author/{authorSlug}",
-                sameAs = Array.Empty<string>()
+                sameAs = new[]
+                {
+                    author.FacebookUrl,
+                    author.InstagramUrl,
+                    author.XUrl,
+                    author.LinkedInUrl
+                }.Where(url => !string.IsNullOrWhiteSpace(url)).ToArray()
             };
 
             return JsonSerializer.Serialize(schema);

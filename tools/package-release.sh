@@ -37,14 +37,26 @@ if [[ -f "$MARKER" ]]; then
 fi
 touch "$MARKER"
 
+NPM_CACHE="$OUT/.npm-cache-$RANDOM-$RANDOM"
 cleanup() {
   rm -f -- "$OUT/.cms-release.tar.gz.tmp"
+  rm -rf -- "$NPM_CACHE"
 }
 trap cleanup EXIT
 
 echo "Publishing the website ($RID, self-contained)..."
-python3 tools/build-rtl-css.py
-(cd "tools/css-editor" && npm ci && npm run build)
+if command -v python3 >/dev/null 2>&1; then
+  PYTHON=(python3)
+elif command -v python >/dev/null 2>&1; then
+  PYTHON=(python)
+elif command -v py >/dev/null 2>&1; then
+  PYTHON=(py -3)
+else
+  echo "Python 3 is required to generate the RTL stylesheets. Install Python 3 or set PATH to include python3, python, or py." >&2
+  exit 1
+fi
+"${PYTHON[@]}" tools/build-rtl-css.py
+(cd "tools/css-editor" && npm_config_cache="$NPM_CACHE" npm_config_logs_dir="$NPM_CACHE/logs" npm ci && npm_config_cache="$NPM_CACHE" npm_config_logs_dir="$NPM_CACHE/logs" npm run build)
 dotnet publish BolNews.Web/BolNews.Web.csproj -c Release -r "$RID" --self-contained true -o "$OUT/website"
 
 echo "Publishing the installer ($RID, self-contained)..."

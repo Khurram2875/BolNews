@@ -78,6 +78,7 @@ namespace BolNews.Web.Areas.Admin.Controllers
                 })
                 .ToList();
 
+            ValidateSocialUrls(vm);
             if (!ModelState.IsValid)
                 return View(vm);
 
@@ -144,6 +145,11 @@ namespace BolNews.Web.Areas.Admin.Controllers
             {
                 Name = vm.Name,
                 Bio = vm.Bio,
+                JobTitle = vm.JobTitle,
+                FacebookUrl = vm.FacebookUrl,
+                InstagramUrl = vm.InstagramUrl,
+                XUrl = vm.XUrl,
+                LinkedInUrl = vm.LinkedInUrl,
                 UserId = user.Id
             };
 
@@ -195,6 +201,7 @@ namespace BolNews.Web.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(AuthorVM vm)
         {
+            ValidateSocialUrls(vm);
             if (!ModelState.IsValid)
                 ModelState.Remove("Password");
             if (!ModelState.IsValid)
@@ -271,6 +278,29 @@ namespace BolNews.Web.Areas.Admin.Controllers
             }
 
             return RedirectToAction(nameof(Index));
+        }
+
+        private void ValidateSocialUrls(AuthorVM vm)
+        {
+            var links = new[]
+            {
+                (nameof(vm.FacebookUrl), vm.FacebookUrl),
+                (nameof(vm.InstagramUrl), vm.InstagramUrl),
+                (nameof(vm.XUrl), vm.XUrl),
+                (nameof(vm.LinkedInUrl), vm.LinkedInUrl)
+            };
+
+            foreach (var (field, value) in links)
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                    continue;
+
+                if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) ||
+                    (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+                {
+                    ModelState.AddModelError(field, "Enter a complete http or https profile URL.");
+                }
+            }
         }
         //public async Task<IActionResult> Edit(AuthorVM vm)
         //{
