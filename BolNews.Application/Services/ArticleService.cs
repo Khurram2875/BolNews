@@ -306,6 +306,13 @@ namespace BolNews.Application.Services
                 throw new InvalidOperationException(
                     "This article was modified by another user. Please reload and try again.");
             }
+
+            _logger?.LogInformation(
+                "Article {ArticleId} updated by {UserId}; WorkflowStatus={WorkflowStatus}, Published={IsPublished}",
+                article.Id,
+                currentUserId,
+                article.WorkflowStatus,
+                article.IsPublished);
         }
 
         public async Task DeleteAsync(int id, string deletedByUserId, string? reason = null)
@@ -817,12 +824,21 @@ namespace BolNews.Application.Services
                 throw new InvalidOperationException(
                     $"Article {articleId} not found.");
 
+            var oldStatus = article.WorkflowStatus;
             article.ScheduledPublishAt = scheduledPublishAt;
             article.EmbargoUntil = embargoUntil;
             await _workflowTransitionService.ExecuteTransitionAsync(
                 article, targetStatus, currentUserId, roles, reason);
 
             await _repo.UpdateAsync(article);
+            _logger.LogInformation(
+                "Article {ArticleId} workflow transition persisted: {OldStatus} to {NewStatus} by {UserId}; Published={IsPublished}, ScheduledAt={ScheduledPublishAt}",
+                article.Id,
+                oldStatus,
+                article.WorkflowStatus,
+                currentUserId,
+                article.IsPublished,
+                article.ScheduledPublishAt);
         }
         public async Task AssignReviewerAsync(int articleId,string reviewerUserId,string currentUserId,IList<string> roles)
         {

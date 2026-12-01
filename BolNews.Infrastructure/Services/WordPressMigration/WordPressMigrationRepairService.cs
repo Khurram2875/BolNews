@@ -1232,21 +1232,8 @@ namespace BolNews.Infrastructure.Services.WordPressMigration
     int articleId,
     CancellationToken cancellationToken)
         {
-            var client =
-                _httpClientFactory.CreateClient(
-                    "WordPressMedia");
-
-            using var response =
-                await client.GetAsync(
-                    imageUrl,
-                    HttpCompletionOption.ResponseHeadersRead,
-                    cancellationToken);
-
-            response.EnsureSuccessStatusCode();
-
             await using var sourceStream =
-                await response.Content.ReadAsStreamAsync(
-                    cancellationToken);
+                await _mediaSource.OpenAsync(imageUrl, cancellationToken);
 
             await using var memoryStream =
                 new MemoryStream();
@@ -1314,21 +1301,9 @@ namespace BolNews.Infrastructure.Services.WordPressMigration
         {
             if (string.IsNullOrWhiteSpace(imageUrl))
                 return imageUrl;
-
-            if (!Uri.TryCreate(
-                    imageUrl,
-                    UriKind.Absolute,
-                    out var uri))
-            {
-                return imageUrl;
-            }
-
-            var builder = new UriBuilder(uri)
-            {
-                Host = "bolnews.com"
-            };
-
-            return builder.Uri.ToString();
+            // Keep the publisher's configured WordPress host. Hard-coding bolnews.com
+            // breaks migrations from any other publisher and CDN.
+            return imageUrl.Trim();
         }
         public async Task<WordPressRepairResultDto>
     ProcessWordPressVideosAsync(

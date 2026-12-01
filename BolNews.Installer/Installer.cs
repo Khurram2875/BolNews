@@ -309,6 +309,20 @@ public sealed class Installer
             }
         }
 
+        // A rerun rewrites the settings file. Keep publisher-specific environment
+        // overrides (for example WordPress REST credentials) that this installer does
+        // not manage, while allowing its own settings and declined SMTP settings to be
+        // refreshed or removed above.
+        var managedKeys = entries.Select(entry => entry.Key)
+            .Concat(Questions.ApiKeys.Select(key => key.Key))
+            .Concat(_plan.ExistingEnv.Keys.Where(key => key.StartsWith("Email__", StringComparison.Ordinal)))
+            .ToHashSet(StringComparer.Ordinal);
+        foreach (var (key, value) in _plan.ExistingEnv.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+        {
+            if (!managedKeys.Contains(key))
+                entries.Add(new EnvEntry(key, value, "Additional setting preserved from the previous installation"));
+        }
+
         var content = Generators.BuildEnvFile(N, entries);
         await FileWriter.WriteSecretAsync(N.EnvFile, content, N.ConfigDir, _ct);
 

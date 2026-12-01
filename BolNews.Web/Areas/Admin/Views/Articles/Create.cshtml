@@ -808,7 +808,8 @@
 								{
 									method: 'POST',
 									headers: {
-										'Content-Type': 'application/json'
+										'Content-Type': 'application/json',
+										'RequestVerificationToken': document.querySelector("input[name='__RequestVerificationToken']")?.value || ''
 									},
 									body: JSON.stringify({
 										title: title,

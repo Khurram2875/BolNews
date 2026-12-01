@@ -66,6 +66,50 @@
     <!-- ========================================================= -->
 
     <div class="card mb-4 shadow-sm">
+        <div class="card-header"><strong>Migration Approach</strong></div>
+        <div class="card-body">
+            <form asp-area="Admin" asp-controller="WordPressMigration" asp-action="SaveApproach" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label for="migrationApproach" class="form-label">Choose how to migrate your WordPress content</label>
+                    <select id="migrationApproach" name="approach" class="form-select">
+                        <option value="Rest" selected="@(string.Equals(ViewBag.MigrationApproach as string, "Rest", StringComparison.OrdinalIgnoreCase) ? "selected" : null)">WordPress REST API (default and fallback)</option>
+                        <option value="DeveloperAssisted" selected="@(string.Equals(ViewBag.MigrationApproach as string, "DeveloperAssisted", StringComparison.OrdinalIgnoreCase) ? "selected" : null)">Developer-assisted migration under SLA</option>
+                    </select>
+                </div>
+                <p class="text-muted">REST is the self-service default when no approach has been configured. If the source site restricts API access or needs custom mapping, select developer assistance and arrange the work under your SLA.</p>
+                <button type="submit" class="btn btn-outline-primary">Save approach</button>
+            </form>
+            <hr />
+            <form asp-area="Admin" asp-controller="WordPressMigration" asp-action="SaveRestSettings" method="post">
+                @Html.AntiForgeryToken()
+                <h6>WordPress REST API connection</h6>
+                <p class="text-muted">Enter the WordPress site URL. Authentication is optional for public posts. For restricted access, use a WordPress Application Password; the password is encrypted before it is stored.</p>
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label class="form-label" for="wpBaseUrl">WordPress site URL</label>
+                        <input class="form-control" type="url" id="wpBaseUrl" name="baseUrl" value="@(ViewBag.RestBaseUrl as string)" placeholder="https://news.example.com" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="wpUsername">WordPress username</label>
+                        <input class="form-control" type="text" id="wpUsername" name="username" value="@(ViewBag.RestUsername as string)" autocomplete="off" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="wpAppPassword">Application Password</label>
+                        <input class="form-control" type="password" id="wpAppPassword" name="applicationPassword" autocomplete="new-password" placeholder="@(ViewBag.HasRestPassword == true ? "Saved; leave blank to keep it" : "Optional")" />
+                    </div>
+                </div>
+                <div class="form-check mt-3">
+                    <input type="checkbox" class="form-check-input" id="wpDownloadMedia" name="downloadRemoteMedia" value="true" checked="@(ViewBag.DownloadRemoteMedia == true ? "checked" : null)" />
+                    <input type="hidden" name="downloadRemoteMedia" value="false" />
+                    <label class="form-check-label" for="wpDownloadMedia">Download featured and inline images from the WordPress site into this CMS</label>
+                </div>
+                <button type="submit" class="btn btn-primary mt-3">Save REST settings</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card mb-4 shadow-sm">
 
         <div class="card-header">
             <strong>
@@ -622,6 +666,8 @@
         </div>
 
         <div class="card-body">
+
+            <p class="text-muted">Featured images are downloaded during import. After importing, use <strong>Process Inline Media</strong> to copy inline article images. Use <strong>Repair Featured Images</strong> for articles already imported without a featured image.</p>
 
             <div class="row g-3">
 

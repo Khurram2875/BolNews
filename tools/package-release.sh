@@ -7,10 +7,40 @@
 set -euo pipefail
 RID="${1:-linux-x64}"
 OUT="${2:-./release}"
-cd "$(dirname "$0")/.."
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$ROOT_DIR"
 
-rm -rf "$OUT"
+if [[ "$OUT" = /* ]]; then
+  OUT="$(realpath -m -- "$OUT")"
+else
+  OUT="$(realpath -m -- "$ROOT_DIR/$OUT")"
+fi
+
+if [[ "$OUT" == "/" || "$OUT" == "$ROOT_DIR" ]] || [[ "$ROOT_DIR/" == "$OUT/"* ]]; then
+  echo "Refusing unsafe release output path: $OUT" >&2
+  exit 2
+fi
+
+MARKER="$OUT/.cms-release-output"
+if [[ -e "$OUT" && ! -f "$MARKER" ]]; then
+  if [[ -n "$(find "$OUT" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
+    echo "Output folder exists and is not a CMS release folder: $OUT" >&2
+    echo "Choose an empty folder or a folder previously created by this script." >&2
+    exit 2
+  fi
+fi
+
 mkdir -p "$OUT"
+if [[ -f "$MARKER" ]]; then
+  rm -rf -- "$OUT/website" "$OUT/installer" "$OUT/docs" "$OUT/INSTALL.txt" "$OUT/cms-release.tar.gz" "$OUT/.cms-release.tar.gz.tmp"
+fi
+touch "$MARKER"
+
+cleanup() {
+  rm -f -- "$OUT/.cms-release.tar.gz.tmp"
+}
+trap cleanup EXIT
 
 echo "Publishing the website ($RID, self-contained)..."
 python3 tools/build-rtl-css.py
@@ -34,7 +64,18 @@ Installing the CMS on a Debian or Ubuntu server
 
 The installer installs MariaDB and Apache if they are missing, creates the database and its users, saves the
 settings and API keys in a protected file, and creates the Apache site and the service.
+
+Release documentation is in docs/productization/. Manual production SQL upgrade and rollback scripts are in
+docs/production-sql/productize/; installer-managed deployments should use the installer upgrade procedure instead.
 TXT
 
-(cd "$OUT" && tar czf ../cms-release.tar.gz . ) && mv "$OUT/../cms-release.tar.gz" "$OUT/cms-release.tar.gz"
+mkdir -p "$OUT/docs/productization" "$OUT/docs/production-sql/productize"
+cp docs/productization/README.md docs/productization/installation.md "$OUT/docs/productization/"
+cp docs/production-sql/productize/README.md \
+  docs/production-sql/productize/Combined_Upgrade.sql \
+  docs/production-sql/productize/Combined_Rollback.sql \
+  "$OUT/docs/production-sql/productize/"
+
+(cd "$OUT" && tar czf .cms-release.tar.gz.tmp website installer docs INSTALL.txt)
+mv "$OUT/.cms-release.tar.gz.tmp" "$OUT/cms-release.tar.gz"
 echo "Done. Bundle: $OUT/cms-release.tar.gz"

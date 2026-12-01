@@ -995,6 +995,7 @@ namespace BolNews.Web.Areas.Admin.Controllers
         }
         //Generate MetaTitle and Meta Description through Gemini
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [Route("admin/articles/generatemetadata")]
         public async Task<IActionResult> GenerateMetadata([FromBody] MetadataRequestDto request)
         {

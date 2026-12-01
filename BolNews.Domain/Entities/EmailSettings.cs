@@ -11,8 +11,9 @@ public class EmailSettings
 {
     public string SmtpHost { get; set; } = string.Empty;
     public int SmtpPort { get; set; } = 587;
-    /// <summary>True = TLS/STARTTLS (recommended for ports 587 and 465).</summary>
+    /// <summary>Legacy TLS flag retained for older stored profiles; new settings use SecurityMode.</summary>
     public bool EnableSsl { get; set; } = true;
+    public SmtpSecurityMode SecurityMode { get; set; } = SmtpSecurityMode.StartTls;
     public string Username { get; set; } = string.Empty;
     public string? PasswordProtected { get; set; }
     public string FromEmail { get; set; } = string.Empty;
@@ -31,7 +32,14 @@ public class EmailSettings
     public static EmailSettings FromJson(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return new EmailSettings();
-        try { return Normalize(JsonSerializer.Deserialize<EmailSettings>(json)); }
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var settings = JsonSerializer.Deserialize<EmailSettings>(json);
+            if (settings != null && !document.RootElement.TryGetProperty(nameof(SecurityMode), out _))
+                settings.SecurityMode = settings.EnableSsl ? SmtpSecurityMode.StartTls : SmtpSecurityMode.None;
+            return Normalize(settings);
+        }
         catch (JsonException) { return new EmailSettings(); }
     }
 
@@ -43,6 +51,15 @@ public class EmailSettings
         s.Username = (s.Username ?? string.Empty).Trim();
         s.FromEmail = (s.FromEmail ?? string.Empty).Trim();
         s.FromName = (s.FromName ?? string.Empty).Trim();
+        if (!Enum.IsDefined(s.SecurityMode)) s.SecurityMode = SmtpSecurityMode.StartTls;
         return s;
     }
+}
+
+public enum SmtpSecurityMode
+{
+    None,
+    StartTls,
+    StartTlsWhenAvailable,
+    SslOnConnect
 }

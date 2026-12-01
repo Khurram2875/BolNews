@@ -129,7 +129,7 @@ namespace BolNews.Web.Areas.Admin.Controllers
 
             return RedirectToAction(nameof(Index));
         }
-        [HttpPost]
+        [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
         {
             var userId = _userManager.GetUserId(User)!;
@@ -141,7 +141,7 @@ namespace BolNews.Web.Areas.Admin.Controllers
                 success = true
             });
         }
-        [HttpPost]
+        [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Activate(int id)
         {
             var userId = _userManager.GetUserId(User)!;
@@ -153,7 +153,7 @@ namespace BolNews.Web.Areas.Admin.Controllers
                 success = true
             });
         }
-        [HttpPost]
+        [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Deactivate(int id)
         {
             var userId = _userManager.GetUserId(User)!;

@@ -32,6 +32,7 @@
     <div class="card mb-3">
         <div class="card-body">
             <form asp-action="UpdateTickerSpeed" method="post" class="row g-3 align-items-center">
+                @Html.AntiForgeryToken()
                 <div class="col-lg-3">
                     <h5 class="mb-0">Headline ticker speed</h5>
                     <small class="text-muted">The scrolling "Headlines" bar above the navbar on public pages.</small>

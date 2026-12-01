@@ -42,11 +42,61 @@ The installer does not close unexpectedly: typing mistakes are asked again, a fa
 
 The installer stores the connection string in the settings file `/etc/<name>/<name>.env` as `ConnectionStrings__DefaultConnection` (environment variables override `appsettings*.json`). The upgrade user's connection is kept separately in `/etc/<name>/<name>-migrator.env`, which the website never reads. Do not copy production credentials into customer-specific source branches.
 
+## Updating an existing installation
+
+The web application does not apply schema migrations at normal startup. For an installer-managed Linux site, the guided installer applies pending migrations using the database's separate migrator account. Update the published website files, then rerun the installer for the same site and database name.
+
+Before an upgrade, make a restorable backup and keep the previous release bundle available. Example for a local MariaDB installation (replace the two values with the actual database name and application directory):
+
+```sh
+NAME=acme_news
+APP_DIR=/var/www/acme_news
+BACKUP_DIR="/root/${NAME}-pre-upgrade-$(date +%Y%m%d-%H%M%S)"
+sudo install -d -m 700 "$BACKUP_DIR"
+sudo mariadb-dump --single-transaction --routines --events --add-drop-database --databases "$NAME" --result-file="$BACKUP_DIR/database.sql"
+sudo tar -czf "$BACKUP_DIR/application.tar.gz" -C "$APP_DIR" .
+sudo tar -czf "$BACKUP_DIR/encryption-keys.tar.gz" -C "/var/lib/$NAME" keys
+sudo tar -czf "$BACKUP_DIR/system-config.tar.gz" -C /etc "$NAME" "apache2/sites-available/$NAME.conf" "systemd/system/$NAME.service"
+sudo chmod -R go-rwx "$BACKUP_DIR"
+```
+
+The database dump includes `DROP DATABASE` and `CREATE DATABASE` statements so it can restore the database as a whole. Store a copy of the backup off the server. For a remote database, use the database provider's consistent backup and restore process instead of the local `mariadb-dump` command. Keep the encryption keys with the database: the keys protect saved provider credentials and existing login cookies.
+
+To deploy, unpack the new release outside the live application directory, then:
+
+```sh
+sudo systemctl stop "$NAME"
+sudo rsync -a --delete --exclude='/wwwroot/uploads/***' /path/to/release/website/ "$APP_DIR/"  # install rsync first if needed
+sudo /path/to/release/installer/cms-installer --app-dir "$APP_DIR"
+```
+
+The installer will ask for the same site and database name, apply pending migrations, recreate the database users with new passwords, write the matching settings, restart the service, and check that it answers. For remote databases, provide the database administrator login again. Existing site branding and the initial administrator password are retained. Custom environment settings in the existing site settings file are preserved when the installer reruns; its own database, email, and API-key settings are refreshed by the answers you provide. The installer's initial administrator account is reused if its email already exists; rerunning does not reset that account's password.
+
+After the installer succeeds, check the site homepage, `/health`, admin login, media, and one representative editorial workflow. Keep the site paused if a migration or health check fails; inspect the installer log and `sudo journalctl -u "$NAME" -n 100 --no-pager` before retrying.
+
+### Restoring a pre-upgrade backup
+
+Set `NAME`, `APP_DIR`, and `BACKUP_DIR` to the same values used for the backup. The database restore replaces the named database, so verify the backup path before running these commands:
+
+```sh
+sudo systemctl stop "$NAME"
+sudo mv "$APP_DIR" "${APP_DIR}.failed-$(date +%Y%m%d-%H%M%S)"
+sudo install -d "$APP_DIR"
+sudo tar -xzf "$BACKUP_DIR/application.tar.gz" -C "$APP_DIR"
+sudo tar -xzf "$BACKUP_DIR/system-config.tar.gz" -C /etc
+sudo tar -xzf "$BACKUP_DIR/encryption-keys.tar.gz" -C "/var/lib/$NAME"
+sudo cat "$BACKUP_DIR/database.sql" | sudo mariadb
+sudo systemctl daemon-reload
+sudo systemctl start "$NAME"
+```
+
+If the dump was compressed, use `sudo gzip -dc "$BACKUP_DIR/database.sql.gz" | sudo mariadb` for the database step. For remote databases, restore through the provider's procedure. Check that the service user can read the restored files, then verify the site. Keep the failed release and backup until the restored site is confirmed healthy.
+
 ## Recovery and reruns
 
 The installer uses `CREATE DATABASE IF NOT EXISTS` and can rerun migrations. If a previous installer run stopped while upgrading a newly created but otherwise empty database, the installer detects the EF migration metadata without CMS tables, removes that incomplete metadata, and retries fresh schema creation. It resets the selected application database user's password to the value entered in that run. If the selected database contains application tables or data, do not run a fresh-install flow against it without a verified backup. The initial Admin account is reused if the entered email already exists; its password is not reset by a rerun.
 
-If installation stops after creating the database, rerun using the same database and application user details. If it fails while applying migrations, inspect the error and database migration history before manually changing schema. Back up the database before retrying after any schema migration has started.
+If a fresh installation stops after creating the database, rerun using the same database name. If it fails while applying migrations, inspect the error and database migration history before manually changing schema. Back up the database before retrying after any schema migration has started. For an update to an existing installation, follow the backup and upgrade procedure above.
 
 ## Operational security
 

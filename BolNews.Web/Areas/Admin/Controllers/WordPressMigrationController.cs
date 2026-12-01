@@ -2,6 +2,9 @@
 using BolNews.Infrastructure.Services.WordPressMigration;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using BolNews.Persistence.Context;
+using BolNews.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace BolNews.Web.Areas.Admin.Controllers
 {
@@ -18,13 +21,20 @@ namespace BolNews.Web.Areas.Admin.Controllers
         private readonly ILogger<WordPressMigrationController> _logger;
         private readonly WordPressMigrationState _migrationState;
         private readonly IWordPressMigrationQueue _migrationQueue;
+        private readonly AppDbContext _db;
+        private readonly IWordPressRestSettingsProvider _restSettings;
+        private const string ApproachSettingKey = "WordPressMigration.Approach";
+        private const string RestApproach = "Rest";
+        private const string DeveloperApproach = "DeveloperAssisted";
         
         public WordPressMigrationController(
             IWordPressArticleReader reader, IWordPressAuthorResolver authorResolver, 
             IWordPressCategoryResolver categoryResolver,IWordPressReporterResolver reporterResolver, 
             IWordPressArticleImportService importService, WordPressMigrationRepairService repairService, 
             ILogger<WordPressMigrationController> logger, WordPressMigrationState migrationState, 
-            IWordPressMigrationQueue migrationQueue)
+            IWordPressMigrationQueue migrationQueue,
+            AppDbContext db,
+            IWordPressRestSettingsProvider restSettings)
         {
             _reader = reader;
             _authorResolver = authorResolver;
@@ -35,6 +45,8 @@ namespace BolNews.Web.Areas.Admin.Controllers
             _logger = logger;
             _migrationState = migrationState;
             _migrationQueue = migrationQueue;
+            _db = db;
+            _restSettings = restSettings;
         }
 
         // Dry run: shows what the configured source returns without importing anything.
@@ -140,6 +152,16 @@ namespace BolNews.Web.Areas.Admin.Controllers
     DateTime toDate,
     int? take)
         {
+            var approach = await _db.SiteSettings.AsNoTracking()
+                .Where(x => x.Key == ApproachSettingKey)
+                .Select(x => x.Value)
+                .FirstOrDefaultAsync();
+            if (string.Equals(approach, DeveloperApproach, StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["Error"] = "This publisher selected developer-assisted migration. Contact your CMS support team to arrange the migration under your SLA.";
+                return RedirectToAction(nameof(Index));
+            }
+
             if (fromDate >= toDate)
             {
                 TempData["Error"] =
@@ -198,12 +220,69 @@ namespace BolNews.Web.Areas.Admin.Controllers
         }
 
         [HttpGet]
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
             ViewBag.MigrationState =
                 _migrationState;
+            ViewBag.MigrationApproach = await _db.SiteSettings.AsNoTracking()
+                .Where(x => x.Key == ApproachSettingKey)
+                .Select(x => x.Value)
+                .FirstOrDefaultAsync() ?? RestApproach;
+            var rest = await _restSettings.GetAsync();
+            ViewBag.RestBaseUrl = rest.BaseUrl;
+            ViewBag.RestUsername = rest.Username;
+            ViewBag.HasRestPassword = !string.IsNullOrWhiteSpace(rest.ApplicationPassword);
+            ViewBag.DownloadRemoteMedia = rest.DownloadRemoteMedia;
 
             return View();
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveRestSettings(string baseUrl, string? username, string? applicationPassword, bool downloadRemoteMedia = true)
+        {
+            try
+            {
+                await _restSettings.SaveAsync(new BolNews.Application.DTOs.WordPressRestConnectionSettings
+                {
+                    BaseUrl = baseUrl ?? string.Empty,
+                    Username = username,
+                    ApplicationPassword = applicationPassword,
+                    DownloadRemoteMedia = downloadRemoteMedia
+                }, User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value);
+                TempData["Success"] = "WordPress REST connection settings saved. The application password is encrypted in the database.";
+            }
+            catch (ArgumentException ex)
+            {
+                TempData["Error"] = ex.Message;
+            }
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveApproach(string approach)
+        {
+            if (approach is not (RestApproach or DeveloperApproach))
+            {
+                TempData["Error"] = "Choose a supported migration approach.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var setting = await _db.SiteSettings.FirstOrDefaultAsync(x => x.Key == ApproachSettingKey);
+            if (setting == null)
+            {
+                setting = new SiteSetting { Key = ApproachSettingKey };
+                _db.SiteSettings.Add(setting);
+            }
+            setting.Value = approach;
+            setting.UpdatedAt = DateTime.UtcNow;
+            setting.UpdatedBy = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            await _db.SaveChangesAsync();
+            TempData["Success"] = approach == RestApproach
+                ? "WordPress REST API selected. It is the default and fallback migration method."
+                : "Developer-assisted migration selected. Contact your CMS support team to arrange work under your SLA.";
+            return RedirectToAction(nameof(Index));
         }
 
         [HttpPost]

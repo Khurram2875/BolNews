@@ -59,23 +59,16 @@ builder.Services.AddScoped<IGeminiService, GeminiService>();
 builder.Services.AddScoped<IGrammarService, GeminiGrammarService>();
 builder.Services.Configure<LatestNewsOptions>(
     builder.Configuration.GetSection(LatestNewsOptions.SectionName));
-// WordPressMigration:Source = "Rest" reads over the WordPress REST API (no database access needed);
-// anything else keeps the original direct-database reader.
-if (string.Equals(builder.Configuration["WordPressMigration:Source"], "Rest", StringComparison.OrdinalIgnoreCase))
+// REST settings are publisher-editable in SiteSettings; appsettings values remain optional fallbacks.
+builder.Services.Configure<WordPressRestOptions>(builder.Configuration.GetSection(WordPressRestOptions.SectionName));
+builder.Services.AddHttpClient(WordPressRestArticleReader.HttpClientName, client =>
 {
-    builder.Services.Configure<WordPressRestOptions>(builder.Configuration.GetSection(WordPressRestOptions.SectionName));
-    builder.Services.AddHttpClient(WordPressRestArticleReader.HttpClientName, client =>
-    {
-        client.Timeout = TimeSpan.FromSeconds(90);
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("BolNews-CMS-WordPress-Migration/1.0");
-        client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
-    });
-    builder.Services.AddScoped<IWordPressArticleReader, WordPressRestArticleReader>();
-}
-else
-{
-    builder.Services.AddScoped<IWordPressArticleReader, WordPressArticleReader>();
-}
+    client.Timeout = TimeSpan.FromSeconds(90);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("BolNews-CMS-WordPress-Migration/1.0");
+    client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+});
+builder.Services.AddScoped<IWordPressRestSettingsProvider, BolNews.Web.Services.WordPressRestSettingsProvider>();
+builder.Services.AddScoped<IWordPressArticleReader, WordPressRestArticleReader>();
 builder.Services.AddScoped<IWordPressAuthorResolver, WordPressAuthorResolver>();
 builder.Services.AddScoped<IWordPressCategoryResolver, WordPressCategoryResolver>();
 
@@ -83,7 +76,7 @@ builder.Services.Configure<WordPressMediaOptions>(
     builder.Configuration.GetSection(
         WordPressMediaOptions.SectionName));
 
-builder.Services.AddSingleton<WordPressMediaSource>();
+builder.Services.AddScoped<WordPressMediaSource>();
 
 builder.Services.AddSingleton<WordPressMigrationState>();
 

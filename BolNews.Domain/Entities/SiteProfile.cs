@@ -7,14 +7,14 @@ namespace BolNews.Domain.Entities;
 public class SiteProfile
 {
     public int Id { get; set; }
-    public string SiteName { get; set; } = "Bol News";
-    public string ShortName { get; set; } = "BOL News";
-    public string Tagline { get; set; } = "Latest News, Politics, Sports and Entertainment";
-    public string HeaderLogoUrl { get; set; } = "/images/logo-black.png";
-    public string FooterLogoUrl { get; set; } = "/images/logo-black.png";
-    public string FaviconUrl { get; set; } = "/bol_network.ico";
-    public string PrimaryColor { get; set; } = "#d30b12";
-    public string AccentColor { get; set; } = "#d30b12";
+    public string SiteName { get; set; } = "Newsroom";
+    public string ShortName { get; set; } = "Newsroom";
+    public string Tagline { get; set; } = "Latest news and updates";
+    public string HeaderLogoUrl { get; set; } = "/images/brand-placeholder.svg";
+    public string FooterLogoUrl { get; set; } = "/images/brand-placeholder.svg";
+    public string FaviconUrl { get; set; } = "/images/brand-placeholder.svg";
+    public string PrimaryColor { get; set; } = "#245a75";
+    public string AccentColor { get; set; } = "#d47b35";
     public string ThemeName { get; set; } = "default";
     public string FontFamily { get; set; } = "Inter";
     /// <summary>Public site language: "en" (left-to-right) or "ur" (Urdu, right-to-left).</summary>
@@ -26,11 +26,11 @@ public class SiteProfile
     /// <summary>Comma-separated ordered category IDs for the public navigation. Null uses the legacy default.</summary>
     public string? NavigationCategoryIds { get; set; }
     public string LiveStreamUrl { get; set; } = "/live";
-    public string? LiveVideoEmbedUrl { get; set; } = "https://www.youtube.com/embed/9N6SWn1BQpA?rel=0&modestbranding=1";
-    public string? LiveThumbnailUrl { get; set; } = "https://img.youtube.com/vi/9N6SWn1BQpA/maxresdefault.jpg";
-    public string CopyrightText { get; set; } = "BOL Media Network. All rights reserved.";
-    public string DefaultMetaTitle { get; set; } = "Bol News - Latest News, Politics, Sports and Entertainment";
-    public string DefaultMetaDescription { get; set; } = "Latest news from Bol News";
+    public string? LiveVideoEmbedUrl { get; set; }
+    public string? LiveThumbnailUrl { get; set; }
+    public string CopyrightText { get; set; } = "All rights reserved.";
+    public string DefaultMetaTitle { get; set; } = "Newsroom | Latest News";
+    public string DefaultMetaDescription { get; set; } = "Latest news and updates.";
     public string? CustomCss { get; set; }
     /// <summary>JSON of <see cref="StyleSettings"/> (typography/colour controls). Null = theme defaults.</summary>
     public string? StyleSettingsJson { get; set; }
@@ -83,17 +83,17 @@ public class SiteProfile
         get => _email ??= EmailSettings.FromJson(EmailSettingsJson);
         set => _email = EmailSettings.Normalize(value);
     }
-    public string? AdScriptUrl { get; set; } = "https://avads.live/s/av-bolnews.js";
-    public string? WhatsAppUrl { get; set; } = "https://whatsapp.com/channel/0029Vb7ZANWGJP8NYx9M4g0I";
-    public string? FacebookUrl { get; set; } = "https://www.facebook.com/BOLNETWORK/";
-    public string? XUrl { get; set; } = "https://twitter.com/BOLNETWORK";
-    public string? YouTubeUrl { get; set; } = "https://www.youtube.com/@BOLNewsofficial";
-    public string? InstagramUrl { get; set; } = "https://www.instagram.com/bolnetwork/";
-    public string? TikTokUrl { get; set; } = "https://www.tiktok.com/@bolnews";
-    public string? UrduEditionUrl { get; set; } = "https://urdu.bolnews.com";
+    public string? AdScriptUrl { get; set; }
+    public string? WhatsAppUrl { get; set; }
+    public string? FacebookUrl { get; set; }
+    public string? XUrl { get; set; }
+    public string? YouTubeUrl { get; set; }
+    public string? InstagramUrl { get; set; }
+    public string? TikTokUrl { get; set; }
+    public string? UrduEditionUrl { get; set; }
     public string OtherEditionLabel { get; set; } = "Urdu";
     public string? FooterColumnOneLinks { get; set; } = "Latest News|/category/latest-news\nHealth|/category/health\nShowbiz|/category/showbiz\nTrending|/category/trending\nViral|/category/viral";
-    public string? FooterColumnTwoLinks { get; set; } = "About Us|/about-us\nContact Us|/contact-us\nAdvertise With Us|/advertise\nUrdu|https://urdu.bolnews.com\nLive|/live";
+    public string? FooterColumnTwoLinks { get; set; } = "About Us|/about-us\nContact Us|/contact-us\nAdvertise With Us|/advertise\nLive|/live";
     public string? FooterColumnThreeLinks { get; set; } = "Branded Content|/branded-content\nPrivacy Policy|/privacy-policy\nTerms Of Service|/terms-of-service\nEditorial Policy|/editorial-policy\nBlog|/blogs";
     public string? AboutContent { get; set; }
     public string? ContactContent { get; set; }

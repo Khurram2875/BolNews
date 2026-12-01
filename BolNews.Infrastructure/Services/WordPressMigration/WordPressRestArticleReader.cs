@@ -23,37 +23,53 @@ namespace BolNews.Infrastructure.Services.WordPressMigration
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly WordPressRestOptions _options;
         private readonly ILogger<WordPressRestArticleReader> _logger;
+        private readonly IWordPressRestSettingsProvider _settingsProvider;
 
         public WordPressRestArticleReader(
             IHttpClientFactory httpClientFactory,
             IOptions<WordPressRestOptions> options,
-            ILogger<WordPressRestArticleReader> logger)
+            ILogger<WordPressRestArticleReader> logger,
+            IWordPressRestSettingsProvider settingsProvider)
         {
             _httpClientFactory = httpClientFactory;
             _options = options.Value;
             _logger = logger;
+            _settingsProvider = settingsProvider;
         }
 
         public async Task<List<WordPressArticleImportDto>> GetArticlesAsync(
             DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
         {
-            if (string.IsNullOrWhiteSpace(_options.BaseUrl))
-                throw new InvalidOperationException("WordPressRest:BaseUrl is not configured.");
+            var saved = await _settingsProvider.GetAsync(cancellationToken);
+            var connection = new WordPressRestOptions
+            {
+                BaseUrl = string.IsNullOrWhiteSpace(saved.BaseUrl) ? _options.BaseUrl : saved.BaseUrl,
+                Username = string.IsNullOrWhiteSpace(saved.Username) ? _options.Username : saved.Username,
+                ApplicationPassword = string.IsNullOrWhiteSpace(saved.ApplicationPassword) ? _options.ApplicationPassword : saved.ApplicationPassword,
+                PerPage = _options.PerPage,
+                MaxPages = _options.MaxPages,
+                DefaultAuthorName = _options.DefaultAuthorName,
+                ExcludedCategoryNames = _options.ExcludedCategoryNames,
+                ExcludedCategorySlugs = _options.ExcludedCategorySlugs
+            };
 
-            var baseUrl = _options.BaseUrl.TrimEnd('/');
-            var perPage = Math.Clamp(_options.PerPage, 1, 100);
+            if (string.IsNullOrWhiteSpace(connection.BaseUrl))
+                throw new InvalidOperationException("Configure the WordPress site URL in Migration Approach settings before importing.");
+
+            var baseUrl = connection.BaseUrl.TrimEnd('/');
+            var perPage = Math.Clamp(connection.PerPage, 1, 100);
             var client = _httpClientFactory.CreateClient(HttpClientName);
 
-            if (!string.IsNullOrWhiteSpace(_options.Username) && !string.IsNullOrWhiteSpace(_options.ApplicationPassword))
+            if (!string.IsNullOrWhiteSpace(connection.Username) && !string.IsNullOrWhiteSpace(connection.ApplicationPassword))
             {
-                var token = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{_options.Username}:{_options.ApplicationPassword}"));
+                var token = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{connection.Username}:{connection.ApplicationPassword}"));
                 client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", token);
             }
 
             var result = new List<WordPressArticleImportDto>();
             var totalPages = 1;
 
-            for (var page = 1; page <= totalPages && page <= _options.MaxPages; page++)
+            for (var page = 1; page <= totalPages && page <= connection.MaxPages; page++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -79,8 +95,8 @@ namespace BolNews.Infrastructure.Services.WordPressMigration
                 {
                     try
                     {
-                        var mapped = Map(post, _options);
-                        if (string.IsNullOrWhiteSpace(mapped.AuthorName)) mapped.AuthorName = _options.DefaultAuthorName;
+                        var mapped = Map(post, connection);
+                        if (string.IsNullOrWhiteSpace(mapped.AuthorName)) mapped.AuthorName = connection.DefaultAuthorName;
                         result.Add(mapped);
                     }
                     catch (Exception ex)

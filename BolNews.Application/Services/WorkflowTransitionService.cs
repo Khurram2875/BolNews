@@ -69,11 +69,15 @@ namespace BolNews.Application.Services
                 ? "No reason provided."
                 : reason;
 
+            var oldStatus = article.WorkflowStatus;
             article.WorkflowStatus = targetStatus;
 
-            var oldStatus = article.WorkflowStatus;
-
-            _logger.LogInformation("Article {ArticleId} transitioned from {OldStatus} to {NewStatus} by {UserId}",  article.Id, oldStatus, targetStatus, currentUserId);
+            _logger.LogDebug(
+                "Applying workflow transition for article {ArticleId}: {OldStatus} to {NewStatus} by {UserId}",
+                article.Id,
+                oldStatus,
+                targetStatus,
+                currentUserId);
 
             article.UpdatedAt = now;
             article.UpdatedBy = currentUserId;

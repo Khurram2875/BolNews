@@ -42,6 +42,7 @@ public sealed class PublisherEmailService(SiteProfileService profiles, TtsKeyPro
                 SmtpHost = saved.SmtpHost,
                 SmtpPort = saved.SmtpPort,
                 EnableSsl = saved.EnableSsl,
+                SecurityMode = saved.SecurityMode,
                 SmtpUsername = saved.Username,
                 SmtpPassword = protector.Unprotect(saved.PasswordProtected) ?? string.Empty,
                 FromEmail = saved.FromEmail,
