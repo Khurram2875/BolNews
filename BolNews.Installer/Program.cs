@@ -68,6 +68,15 @@ try
         return 2;
     }
 
+    if (OperatingSystem.IsLinux() && !dryRun && !Shell.HasSystemd())
+    {
+        Ui.Warn("This computer does not use systemd, which is how the installer starts MariaDB, Apache and your website.");
+        Ui.Info("That is normal in containers and online sandboxes (Docker, Daytona, WSL without systemd). The services cannot be started there,");
+        Ui.Info("so the installation would stop part-way. Use a real Debian or Ubuntu server or virtual machine instead.");
+        Ui.Info("You can still try the questions safely with:  ./cms-installer --dry-run");
+        if (!Ui.Confirm("Continue anyway? (not recommended)", false)) return 2;
+    }
+
     if (uninstall)
     {
         exitCode = await new Uninstaller(cts.Token).RunAsync();

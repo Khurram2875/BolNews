@@ -86,8 +86,15 @@ public static class Shell
             process.BeginErrorReadLine();
             if (stdin is not null)
             {
-                await process.StandardInput.WriteAsync(stdin);
-                process.StandardInput.Close();
+                // A command that exits straight away (for example the database client when the server is not running)
+                // closes its input; that is not our error. Carry on and report what the command itself printed.
+                try
+                {
+                    await process.StandardInput.WriteAsync(stdin);
+                    process.StandardInput.Close();
+                }
+                catch (IOException ex) { Log("  input closed early: " + ex.Message); }
+                catch (ObjectDisposedException) { }
             }
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -106,6 +113,9 @@ public static class Shell
             return new ShellResult(process.ExitCode, text);
         }
     }
+
+    /// <summary>True when this computer runs systemd as its service manager (not the case in most containers and sandboxes).</summary>
+    public static bool HasSystemd() => Directory.Exists("/run/systemd/system");
 
     public static string Tail(string text, int max) => text.Length <= max ? text : "..." + text[^max..];
 }

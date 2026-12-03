@@ -156,7 +156,10 @@ public sealed class Installer
             if (r.Ok || r.Output.Contains("Access denied", StringComparison.OrdinalIgnoreCase)) return;
             await Task.Delay(1000, _ct);
         }
-        throw new InstallException("The database server did not become ready within 40 seconds.", "Look at the reason with: sudo journalctl -u mariadb -n 50");
+        var last = await Cli("SELECT 1");
+        throw new InstallException("The database server did not become ready within 40 seconds.",
+            (string.IsNullOrWhiteSpace(last.Output) ? string.Empty : "The database client said: " + Shell.Tail(last.Output, 300) + "\n")
+            + "Look at the reason with: sudo journalctl -u mariadb -n 50");
     }
 
     private async Task<ShellResult> Cli(string sql)
