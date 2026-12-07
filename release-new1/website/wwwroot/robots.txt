@@ -1,0 +1,9 @@
+﻿User-agent: *
+Disallow:
+
+Sitemap: https://bolnews.com/sitemap.xml
+Sitemap: https://bolnews.com/news-sitemap.xml
+Sitemap: https://bolnews.com/sitemap-articles.xml
+Sitemap: https://bolnews.com/sitemap-categories.xml
+Sitemap: https://bolnews.com/sitemap-tags.xml
+Sitemap: https://bolnews.com/sitemap-authors.xml

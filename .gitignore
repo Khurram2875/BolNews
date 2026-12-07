@@ -386,3 +386,6 @@ BolNews.Web/wwwroot/fonts/ShamsheerUnicode.*
 /BolNews.Web/wwwroot/fonts/Haider Haider.ttf
 /BolNews.Web/wwwroot/fonts/Shamsheer Unicode Shamsheer Unicode.ttf
 /BolNews.Web/wwwroot/fonts/Nafees Regular.ttf
+
+# Generated CMS release archive; store large release bundles outside Git.
+/release-new1/cms-release.tar.gz

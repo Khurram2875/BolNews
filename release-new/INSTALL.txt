@@ -1,0 +1,16 @@
+Installing the CMS on a Debian or Ubuntu server
+================================================
+1. Copy this whole folder to the server (for example with scp), then unpack it if it is an archive.
+2. Copy the "website" folder to where the site should live, for example:
+       sudo mkdir -p /var/www/aspnetapp
+       sudo cp -r website/. /var/www/aspnetapp/
+3. Start the installer and answer the questions:
+       sudo chmod +x installer/cms-installer
+       sudo ./installer/cms-installer
+   (Add --dry-run to rehearse it first without changing anything.)
+
+The installer installs MariaDB and Apache if they are missing, creates the database and its users, saves the
+settings and API keys in a protected file, and creates the Apache site and the service.
+
+Release documentation is in docs/productization/. Manual production SQL upgrade and rollback scripts are in
+docs/production-sql/productize/; installer-managed deployments should use the installer upgrade procedure instead.
