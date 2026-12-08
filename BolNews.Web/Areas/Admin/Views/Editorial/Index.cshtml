@@ -120,8 +120,8 @@
                                     <td>
 
                                         <a asp-area="Admin"
-                                           asp-controller="Articles"
-                                           asp-action="Edit"
+                                           asp-controller="Editorial"
+                                           asp-action="FactCheckReview"
                                            asp-route-id="@item.Id"
                                            class="btn btn-sm btn-primary">
                                             Review
@@ -284,53 +284,73 @@
                                 <td>@item.AuthorName</td>
 
                                 <td>
-                                    <form asp-action="AssignReviewer" method="post">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="articleId" value="@item.Id" />
+                                    @if (User.IsInRole(BolNews.Domain.Common.Roles.Factchecker) &&
+                                         !User.IsInRole(BolNews.Domain.Common.Roles.Admin) &&
+                                         !User.IsInRole(BolNews.Domain.Common.Roles.Editor) &&
+                                         !User.IsInRole(BolNews.Domain.Common.Roles.SubEditor))
+                                    {
+                                        @item.ReviewerName
+                                    }
+                                    else
+                                    {
+                                        <form asp-action="AssignReviewer" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="articleId" value="@item.Id" />
 
-                                        <select name="reviewerUserId"
-                                                class="form-select form-select-sm"
-                                                onchange="this.form.submit()">
-                                            <option value="">Assign Reviewer</option>
+                                            <select name="reviewerUserId"
+                                                    class="form-select form-select-sm"
+                                                    onchange="this.form.submit()">
+                                                <option value="">Assign Reviewer</option>
 
-                                            @foreach (var user in editorialUsers)
-                                            {
-                                                if (item.ReviewerUserId == user.Id)
+                                                @foreach (var user in editorialUsers)
                                                 {
-                                                    <option value="@user.Id" selected>@user.FullName</option>
+                                                    if (item.ReviewerUserId == user.Id)
+                                                    {
+                                                        <option value="@user.Id" selected>@user.FullName</option>
+                                                    }
+                                                    else
+                                                    {
+                                                        <option value="@user.Id">@user.FullName</option>
+                                                    }
                                                 }
-                                                else
-                                                {
-                                                    <option value="@user.Id">@user.FullName</option>
-                                                }
-                                            }
-                                        </select>
-                                    </form>
+                                            </select>
+                                        </form>
+                                    }
                                 </td>
 
                                 <td>
-                                    <form asp-action="AssignFactChecker" method="post">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="articleId" value="@item.Id" />
+                                    @if (User.IsInRole(BolNews.Domain.Common.Roles.Factchecker) &&
+                                         !User.IsInRole(BolNews.Domain.Common.Roles.Admin) &&
+                                         !User.IsInRole(BolNews.Domain.Common.Roles.Editor) &&
+                                         !User.IsInRole(BolNews.Domain.Common.Roles.SubEditor))
+                                    {
+                                        @item.FactCheckerName
+                                    }
+                                    else
+                                    {
+                                        <form asp-action="AssignFactChecker" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="articleId" value="@item.Id" />
 
-                                        <select name="factCheckerUserId"
-                                                class="form-select form-select-sm"
-                                                onchange="this.form.submit()">
-                                            <option value="">Assign Fact Checker</option>
+                                            <select name="factCheckerUserId"
+                                                    class="form-select form-select-sm"
+                                                    onchange="this.form.submit()">
+                                                <option value="">Assign Fact Checker</option>
 
-                                            @foreach (var user in editorialUsers)
-                                            {
-                                                if (item.FactCheckerUserId == user.Id)
+                                                @foreach (var user in editorialUsers)
                                                 {
-                                                    <option value="@user.Id" selected>@user.FullName</option>
+                                                    if (item.FactCheckerUserId == user.Id)
+                                                    {
+                                                        <option value="@user.Id" selected>@user.FullName</option>
+                                                    }
+                                                    else
+                                                    {
+                                                        <option value="@user.Id">@user.FullName</option>
+                                                    }
                                                 }
-                                                else
-                                                {
-                                                    <option value="@user.Id">@user.FullName</option>
-                                                }
-                                            }
-                                        </select>
-                                    </form>
+                                            </select>
+                                        </form>
+                                    }
                                 </td>
 
                                 <td>@item.CategoryName</td>
@@ -427,7 +447,13 @@
                         @foreach (var item in Model.UnderReview)
                         {
                             <tr>
-                                <td><strong>@item.Title</strong></td>
+                                <td>
+                                    <strong>@item.Title</strong>
+                                    @if (item.IsFactChecked)
+                                    {
+                                        <span class="badge bg-success ms-1">Fact checked</span>
+                                    }
+                                </td>
                                 <td>@item.AuthorName</td>
 
                                 <td>
@@ -667,23 +693,44 @@
                                 <td>
                                     <div class="d-flex flex-wrap gap-1">
 
-                                        <a asp-area="Admin"
-                                           asp-controller="Articles"
-                                           asp-action="Edit"
-                                           asp-route-id="@item.Id"
-                                           class="badge bg-warning">
-                                            Review
-                                        </a>
-
-                                        @if (User.IsInRole(BolNews.Domain.Common.Roles.Admin) || User.IsInRole(BolNews.Domain.Common.Roles.Editor) || User.IsInRole(BolNews.Domain.Common.Roles.Factchecker))
+                                        @if (User.IsInRole(BolNews.Domain.Common.Roles.Factchecker) &&
+                                             !User.IsInRole(BolNews.Domain.Common.Roles.Admin) &&
+                                             !User.IsInRole(BolNews.Domain.Common.Roles.Editor) &&
+                                             !User.IsInRole(BolNews.Domain.Common.Roles.SubEditor))
                                         {
-                                            <form asp-action="Transition" method="post">
-                                                @Html.AntiForgeryToken()
-                                                <input type="hidden" name="articleId" value="@item.Id" />
-                                                <input type="hidden" name="targetStatus" value="UnderReview" />
-                                                <button class="badge bg-success">Return to sub-editor</button>
-                                            </form>
-                                            <button type="button" class="badge bg-danger" onclick="openRejectModal(@item.Id)">Reject</button>
+                                            @if (item.FactCheckerUserId == ViewBag.CurrentUserId)
+                                            {
+                                                <a asp-action="FactCheckReview" asp-route-id="@item.Id" class="badge bg-warning">Review facts</a>
+                                            }
+                                            else if (string.IsNullOrWhiteSpace(item.FactCheckerUserId))
+                                            {
+                                                <form asp-action="TakeFactCheck" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="articleId" value="@item.Id" />
+                                                    <button class="badge bg-primary">Take fact check</button>
+                                                </form>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <a asp-area="Admin"
+                                               asp-controller="Articles"
+                                               asp-action="Edit"
+                                               asp-route-id="@item.Id"
+                                               class="badge bg-warning">
+                                                Review
+                                            </a>
+
+                                            @if (User.IsInRole(BolNews.Domain.Common.Roles.Admin) || User.IsInRole(BolNews.Domain.Common.Roles.Editor))
+                                            {
+                                                <form asp-action="Transition" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="articleId" value="@item.Id" />
+                                                    <input type="hidden" name="targetStatus" value="UnderReview" />
+                                                    <button class="badge bg-success">Return to sub-editor</button>
+                                                </form>
+                                                <button type="button" class="badge bg-danger" onclick="openRejectModal(@item.Id)">Reject</button>
+                                            }
                                         }
 
                                     </div>
@@ -713,7 +760,13 @@
                     @foreach (var item in Model.EditorApprovalPending)
                     {
                         <tr>
-                            <td><a asp-area="Admin" asp-controller="Articles" asp-action="Edit" asp-route-id="@item.Id">@item.Title</a></td>
+                            <td>
+                                <a asp-area="Admin" asp-controller="Articles" asp-action="Edit" asp-route-id="@item.Id">@item.Title</a>
+                                @if (item.IsFactChecked)
+                                {
+                                    <span class="badge bg-success ms-1">Fact checked</span>
+                                }
+                            </td>
                             <td>@item.AuthorName</td><td>@item.CategoryName</td>
                             <td class="d-flex flex-wrap gap-1">
                                 @foreach (var action in new[] { (Status: "Approved", Label: "Approve", Css: "success"), (Status: "Published", Label: "Post now", Css: "primary"), (Status: "UnderReview", Label: "Return to sub-editor", Css: "warning") })
@@ -768,7 +821,13 @@
                         @foreach (var item in Model.Approved)
                         {
                             <tr>
-                                <td><strong>@item.Title</strong></td>
+                                <td>
+                                    <strong>@item.Title</strong>
+                                    @if (item.IsFactChecked)
+                                    {
+                                        <span class="badge bg-success ms-1">Fact checked</span>
+                                    }
+                                </td>
                                 <td>@item.AuthorName</td>
 
                                 <td>@(item.ReviewerName ?? "Unassigned")</td>

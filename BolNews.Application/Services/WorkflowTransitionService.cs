@@ -79,6 +79,13 @@ namespace BolNews.Application.Services
             var oldStatus = article.WorkflowStatus;
             article.WorkflowStatus = targetStatus;
 
+            if (targetStatus == ArticleWorkflowStatus.FactCheckPending)
+                article.IsFactChecked = false;
+            else if (oldStatus == ArticleWorkflowStatus.FactCheckPending &&
+                     roles.Contains(Roles.Factchecker) &&
+                     targetStatus is ArticleWorkflowStatus.UnderReview or ArticleWorkflowStatus.EditorApprovalPending)
+                article.IsFactChecked = true;
+
             _logger.LogDebug(
                 "Applying workflow transition for article {ArticleId}: {OldStatus} to {NewStatus} by {UserId}",
                 article.Id,
@@ -196,7 +203,10 @@ namespace BolNews.Application.Services
 
             if (roles.Contains(Roles.Factchecker) && current == ArticleWorkflowStatus.FactCheckPending)
             {
-                var factCheckAllowed = target == ArticleWorkflowStatus.UnderReview || target == ArticleWorkflowStatus.Rejected;
+                var factCheckAllowed =
+                    target == ArticleWorkflowStatus.UnderReview ||
+                    target == ArticleWorkflowStatus.EditorApprovalPending ||
+                    target == ArticleWorkflowStatus.Rejected;
                 if (!factCheckAllowed)
                     throw new UnauthorizedAccessException($"Transition from {current} to {target} is not allowed.");
                 return;

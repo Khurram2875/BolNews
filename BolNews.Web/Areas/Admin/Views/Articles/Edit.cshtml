@@ -18,7 +18,6 @@
 	var legacyAuthor = workflowMode == EditorialWorkflowMode.LegacyEditorial && isAuthor;
 	var canPublish = isAdmin || isEditor || (isSubEditor && !legacyAuthor) || (workflowMode == EditorialWorkflowMode.AuthorDirect && isAuthor);
 	var canEditorsPick = isAdmin || isEditor;
-	var canFactCheck = isAdmin || isEditor || (isSubEditor && !legacyAuthor);
 }
 <div class="alert alert-info">
 	<strong>Editing Lock Active</strong><br />
@@ -271,7 +270,7 @@
 				</div>
 
 			</div>
-			@if (canPublish || canFactCheck || canEditorsPick || isSubEditor)
+			@if (canPublish || canEditorsPick || isSubEditor)
 			{
 				<div class="card mt-4">
 					<div class="card-header">
@@ -301,14 +300,9 @@
 							}
 						}
 
-						@if (canFactCheck)
+						@if (Model.IsFactChecked)
 						{
-							<div class="form-check mb-3">
-								<input asp-for="IsFactChecked" class="form-check-input" />
-								<label asp-for="IsFactChecked" class="form-check-label">
-									Fact Checked
-								</label>
-							</div>
+							<span class="badge bg-success">Fact check completed</span>
 						}
 
 						@if (isSubEditor || isEditor || isAdmin)

@@ -38,6 +38,10 @@
         <span class="badge bg-secondary">Unknown</span>
         break;
 }
+@if (article.IsFactChecked)
+{
+    <span class="badge bg-success ms-1" title="Fact-check review completed">Fact checked</span>
+}
 @if (User.IsInRole(Roles.Admin) && article.WorkflowStatus == ArticleWorkflowStatus.Published && article.PublishedAt.HasValue)
 {
     <div style="font-size:x-small" class="small text-success mt-1">

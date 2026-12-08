@@ -16,7 +16,6 @@
 	var legacyAuthor = workflowMode == BolNews.Domain.Enums.EditorialWorkflowMode.LegacyEditorial && isAuthor;
 	var canPublish = isAdmin || isEditor || (isSubEditor && !legacyAuthor) || (workflowMode == BolNews.Domain.Enums.EditorialWorkflowMode.AuthorDirect && isAuthor);
 	var canEditorsPick = isAdmin || isEditor;
-	var canFactCheck = isAdmin || isEditor || (isSubEditor && !legacyAuthor);
 }
 <div id="headlineSuggestions"></div>
 
@@ -337,19 +336,6 @@
 							<label asp-for="IsPublished"
 								   class="form-check-label">
 								Publish Immediately
-							</label>
-						</div>
-					}
-
-					@if (canFactCheck)
-					{
-						<div class="form-check mb-3">
-							<input asp-for="IsFactChecked"
-								   class="form-check-input" />
-
-							<label asp-for="IsFactChecked"
-								   class="form-check-label">
-								Fact Checked
 							</label>
 						</div>
 					}

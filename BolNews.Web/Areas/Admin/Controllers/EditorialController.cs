@@ -41,6 +41,9 @@ namespace BolNews.Web.Areas.Admin.Controllers
         public async Task<IActionResult> Index(string filter = "all")
         {
             var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+                return Challenge();
+
             var currentUserId = _userManager.GetUserId(User);
             var roles = await _userManager.GetRolesAsync(user);
             var admins = (await _userManager.GetUsersInRoleAsync(Roles.Admin)).Where(x => x.EmailConfirmed).ToList();
@@ -49,6 +52,22 @@ namespace BolNews.Web.Areas.Admin.Controllers
             var factChecker = (await _userManager.GetUsersInRoleAsync(Roles.Factchecker)).Where(x => x.EmailConfirmed).ToList();
 
             var queue = await _articleService.GetEditorialQueueAsync(roles);
+            var isFactcheckerOnly =
+                roles.Contains(Roles.Factchecker) &&
+                !roles.Any(role =>
+                    role == Roles.Admin ||
+                    role == Roles.Editor ||
+                    role == Roles.SubEditor);
+
+            if (isFactcheckerOnly)
+            {
+                queue = queue
+                    .Where(x =>
+                        x.WorkflowStatus == ArticleWorkflowStatus.FactCheckPending &&
+                        (string.IsNullOrWhiteSpace(x.FactCheckerUserId) ||
+                         x.FactCheckerUserId == user.Id))
+                    .ToList();
+            }
             switch (filter.ToLower())
             {
                 case "mine":
@@ -112,8 +131,31 @@ namespace BolNews.Web.Areas.Admin.Controllers
                 .Select(g => g.First())
                 .ToList();
             ViewBag.EditorialUsers = editorialUsers;
+            ViewBag.CurrentUserId = currentUserId;
             ViewBag.CurrentFilter = filter;
             return View(vm);
+        }
+
+        [HttpGet]
+        [Authorize(Roles = Roles.Factchecker)]
+        public async Task<IActionResult> FactCheckReview(int id)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+                return Challenge();
+
+            var article = await _articleService.GetEntityByIdAsync(id);
+            if (article == null)
+                return NotFound();
+
+            if (article.WorkflowStatus != ArticleWorkflowStatus.FactCheckPending ||
+                article.FactCheckerUserId != user.Id)
+            {
+                return Forbid();
+            }
+
+            var model = await _articleService.GetByIdAsync(id);
+            return model == null ? NotFound() : View(model);
         }
        
 
@@ -179,11 +221,24 @@ namespace BolNews.Web.Areas.Admin.Controllers
                 nameof(CategoryConfiguration));
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Transition(int articleId, ArticleWorkflowStatus targetStatus, string? reason = null, DateTime? scheduledPublishAt = null,
                 DateTime? embargoUntil = null)
         {
             var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+                return Challenge();
+
             var roles = await _userManager.GetRolesAsync(user);
+
+            if (roles.Contains(Roles.Factchecker) &&
+                targetStatus == ArticleWorkflowStatus.Rejected &&
+                string.IsNullOrWhiteSpace(reason))
+            {
+                TempData["Error"] = "Add the factual discrepancy before rejecting this article.";
+                return RedirectToAction(nameof(Index));
+            }
 
             if (scheduledPublishAt.HasValue)
             {
@@ -245,6 +300,25 @@ namespace BolNews.Web.Areas.Admin.Controllers
             await _articleService.AssignFactCheckerAsync(
                 articleId,
                 factCheckerUserId,
+                user.Id,
+                roles);
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [Authorize(Roles = Roles.Factchecker)]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> TakeFactCheck(int articleId)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+                return Challenge();
+
+            var roles = await _userManager.GetRolesAsync(user);
+            await _articleService.AssignFactCheckerAsync(
+                articleId,
+                user.Id,
                 user.Id,
                 roles);
 

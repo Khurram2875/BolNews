@@ -85,7 +85,6 @@ namespace BolNews.Application.Services
             {
                 article.IsEditorsPick = dto.IsEditorsPick;
                 article.EditorialPriority = dto.EditorialPriority;
-                article.IsFactChecked = dto.IsFactChecked;
                 article.IsPublished = dto.IsPublished;
 
                 if (dto.IsPublished)
@@ -112,7 +111,6 @@ namespace BolNews.Application.Services
 
             if (IsSubEditor(roles))
             {
-                article.IsFactChecked = dto.IsFactChecked;
                 article.IsPublished = dto.IsPublished;
 
                 article.EditorialPriority =
@@ -250,6 +248,14 @@ namespace BolNews.Application.Services
 
             ValidateArticleEditPermission(article, currentUserId, effectiveRoles, workflowMode);
 
+            if (article.IsFactChecked &&
+                (article.Title != dto.Title ||
+                 article.Summary != dto.Summary ||
+                 article.Content != dto.Content))
+            {
+                article.IsFactChecked = false;
+            }
+
             await _articleRevisionService.CreateSnapshotAsync(
                     article,
                     currentUserId,
@@ -363,6 +369,8 @@ namespace BolNews.Application.Services
                 FeaturedImageMedium = a.FeaturedImageMedium,
                 FeaturedImageThumb = a.FeaturedImageThumb,
                 CategoryId = a.CategoryId,
+                CategoryName = a.Category.Name,
+                CategorySlug = a.Category.Slug,
                 AuthorId = a.AuthorId,
                 AuthorName= a.Author.Name,
                 ReporterId = a.ReporterId,

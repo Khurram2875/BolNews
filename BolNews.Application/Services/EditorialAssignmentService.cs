@@ -42,14 +42,25 @@ namespace BolNews.Application.Services
             string currentUserId,
             IList<string> roles)
         {
-            if (!(roles.Contains(Roles.Admin) || roles.Contains(Roles.Editor) || roles.Contains(Roles.SubEditor)))
+            var isEditorialStaff =
+                roles.Contains(Roles.Admin) ||
+                roles.Contains(Roles.Editor) ||
+                roles.Contains(Roles.SubEditor);
+            var isUnassignedFactCheckClaim =
+                roles.Contains(Roles.Factchecker) &&
+                string.Equals(factCheckerUserId, currentUserId, StringComparison.Ordinal) &&
+                article.WorkflowStatus == BolNews.Domain.Enums.ArticleWorkflowStatus.FactCheckPending &&
+                string.IsNullOrWhiteSpace(article.FactCheckerUserId);
+
+            if (!isEditorialStaff && !isUnassignedFactCheckClaim)
                 throw new UnauthorizedAccessException("Only editorial staff can assign fact checkers.");
 
             article.FactCheckerUserId = factCheckerUserId;
             article.UpdatedAt = DateTime.UtcNow;
             article.UpdatedBy = currentUserId;
 
-            if (!string.IsNullOrWhiteSpace(factCheckerUserId))
+            if (!string.IsNullOrWhiteSpace(factCheckerUserId) &&
+                !string.Equals(factCheckerUserId, currentUserId, StringComparison.Ordinal))
             {
                 await _notificationService.NotifyAsync(
                     factCheckerUserId,
