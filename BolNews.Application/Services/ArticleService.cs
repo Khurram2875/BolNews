@@ -42,9 +42,10 @@ namespace BolNews.Application.Services
             => roles.Contains(Roles.Author);
         private void ValidateArticleEditPermission(Article article, string currentUserId, IList<string> roles, EditorialWorkflowMode workflowMode)
         {
-            // Editorial roles have full edit authority
-            if (IsAdmin(roles) || IsEditor(roles) ||
-                (IsSubEditor(roles) && workflowMode != EditorialWorkflowMode.LegacyEditorial))
+            // Editorial roles retain article edit authority in every workflow.
+            // Legacy dual-role Author/SubEditor accounts are normalized before
+            // this check and continue to follow the Author restrictions below.
+            if (IsAdmin(roles) || IsEditor(roles) || IsSubEditor(roles))
                 return;
 
             // Author rules

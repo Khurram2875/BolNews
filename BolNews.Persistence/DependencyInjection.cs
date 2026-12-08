@@ -24,6 +24,7 @@ namespace BolNews.Persistence
             IConfiguration configuration)
         {
             //var connectionString = "Server=10.3.12.210;Port=3306;User ID=UrduTestUser;Password=UrduTestUser_Bol12345;Database=BolNewsUrdu;SSL Mode=Preferred;Allow User Variables=True;Connection Timeout=15;Default Command Timeout=60";
+            //var connectionString = "Server=10.3.12.210;Port=3306;Database=my_news;User ID=bolnews_vs;Password=REPLACE_WITH_A_NEW_UNIQUE_PASSWORD;SSL Mode=Preferred;Allow User Variables=true; Connection Timeout=30; Default Command Timeout=60;";
 
             ////Get the connection string from configuration
             var connectionString = configuration.GetConnectionString("DefaultConnection");
@@ -31,7 +32,7 @@ namespace BolNews.Persistence
             //var connectionString = "server=bolnewsdb.mysql.database.azure.com; port=3306; database=bolnewsdb; user=admin_user; password =Bol12345";
             ////local DB connection string
             //var connectionString = "server=192.168.75.129; port=3306; database=BolNewsDB; user=admin_user; password =Bol12345; " +
-              //         "Pooling=true; MinimumPoolSize=20; MaximumPoolSize=300; ConnectionTimeout=30; DefaultCommandTimeout=60;";
+            //         "Pooling=true; MinimumPoolSize=20; MaximumPoolSize=300; ConnectionTimeout=30; DefaultCommandTimeout=60;";
             services.AddDbContextPool<AppDbContext>(options =>
             {
                 options.UseMySql(
