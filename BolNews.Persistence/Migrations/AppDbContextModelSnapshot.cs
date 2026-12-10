@@ -1021,6 +1021,26 @@ namespace BolNews.Persistence.Migrations
                     b.ToTable("SiteSettings", (string)null);
                 });
 
+            modelBuilder.Entity("BolNews.Domain.Entities.UrlRedirect", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime(6)");
+                    b.Property<string>("CreatedBy").HasMaxLength(450).HasColumnType("varchar(450)");
+                    b.Property<string>("DestinationUrl").IsRequired().HasMaxLength(2048).HasColumnType("varchar(2048)");
+                    b.Property<bool>("IsDeleted").HasColumnType("tinyint(1)");
+                    b.Property<bool>("IsEnabled").HasColumnType("tinyint(1)");
+                    b.Property<bool>("IsPermanent").HasColumnType("tinyint(1)");
+                    b.Property<string>("SourcePath").IsRequired().HasMaxLength(700).HasColumnType("varchar(700)");
+                    b.Property<string>("SourcePathHash").IsRequired().IsFixedLength().HasMaxLength(64).HasColumnType("char(64)");
+                    b.Property<DateTime?>("UpdatedAt").HasColumnType("datetime(6)");
+                    b.Property<string>("UpdatedBy").HasMaxLength(450).HasColumnType("varchar(450)");
+                    b.HasKey("Id");
+                    b.HasIndex("IsEnabled");
+                    b.HasIndex("SourcePathHash").IsUnique();
+                    b.ToTable("UrlRedirects", (string)null);
+                });
+
             modelBuilder.Entity("BolNews.Domain.Entities.LiveEventUpdate", b =>
                 {
                     b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");

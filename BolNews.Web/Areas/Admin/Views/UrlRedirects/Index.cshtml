@@ -1,0 +1,102 @@
+@model IReadOnlyList<BolNews.Web.Areas.Admin.ViewModels.UrlRedirectVM>
+@{
+    ViewData["Title"] = "URL Redirects";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    var form = ViewBag.Form as BolNews.Web.Areas.Admin.ViewModels.UrlRedirectVM ?? new();
+}
+
+<div class="mb-3">
+    <h2>URL redirects</h2>
+    <p class="text-muted mb-0">Redirect old Bolnews.com URLs to current pages. Choose a suggested URL or enter a local path such as <code>/old-story</code>.</p>
+</div>
+
+@if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
+@if (ViewData.ModelState.Values.SelectMany(x => x.Errors).Any())
+{
+    <div class="alert alert-danger"><ul class="mb-0">@foreach (var error in ViewData.ModelState.Values.SelectMany(x => x.Errors)) { <li>@error.ErrorMessage</li> }</ul></div>
+}
+
+<datalist id="known-urls"></datalist>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header"><h5 class="mb-0">@(form.Id.HasValue ? "Edit redirect" : "Add redirect")</h5></div>
+    <div class="card-body">
+        <form asp-area="Admin" asp-controller="UrlRedirects" asp-action="Save" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" value="@form.Id" />
+            <div class="row g-3">
+                <div class="col-12 col-lg-5">
+                    <label class="form-label" for="source-url">Redirect from</label>
+                    <input id="source-url" name="SourceUrl" value="@form.SourceUrl" class="form-control" maxlength="700" list="known-urls" autocomplete="off" required placeholder="/old-story or https://bolnews.com/old-story" />
+                </div>
+                <div class="col-12 col-lg-5">
+                    <label class="form-label" for="destination-url">Redirect to</label>
+                    <input id="destination-url" name="DestinationUrl" value="@form.DestinationUrl" class="form-control" maxlength="2048" list="known-urls" autocomplete="off" required placeholder="/category/current-story" />
+                </div>
+                <div class="col-12 d-flex flex-wrap align-items-center gap-4">
+                    <div class="form-check"><input class="form-check-input" type="checkbox" name="IsPermanent" value="true" id="is-permanent" checked="@(form.IsPermanent ? "checked" : null)" /><input type="hidden" name="IsPermanent" value="false" /><label class="form-check-label" for="is-permanent">Permanent (301)</label></div>
+                    <div class="form-check"><input class="form-check-input" type="checkbox" name="IsEnabled" value="true" id="is-enabled" checked="@(form.IsEnabled ? "checked" : null)" /><input type="hidden" name="IsEnabled" value="false" /><label class="form-check-label" for="is-enabled">Enabled</label></div>
+                    <button class="btn btn-primary" type="submit">@(form.Id.HasValue ? "Save changes" : "Add redirect")</button>
+                    @if (form.Id.HasValue) { <a asp-action="Index" class="btn btn-outline-secondary">Cancel edit</a> }
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header"><h5 class="mb-0">Configured redirects (@Model.Count)</h5></div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>From</th><th>To</th><th>Type</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+            @foreach (var redirect in Model)
+            {
+                <tr>
+                    <td><code>@redirect.SourceUrl</code></td>
+                    <td><code>@redirect.DestinationUrl</code></td>
+                    <td>@(redirect.IsPermanent ? "301 Permanent" : "302 Temporary")</td>
+                    <td><span class="badge @(redirect.IsEnabled ? "bg-success" : "bg-secondary")">@(redirect.IsEnabled ? "Enabled" : "Disabled")</span></td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Edit" asp-route-id="@redirect.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                        <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Delete this redirect?')">
+                            @Html.AntiForgeryToken()<input type="hidden" name="id" value="@redirect.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-4">No redirects configured.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(() => {
+    const list = document.getElementById('known-urls');
+    const endpoint = '@Url.Action("SearchUrls", "UrlRedirects", new { area = "Admin" })';
+    let timer;
+    document.querySelectorAll('input[list="known-urls"]').forEach(input => {
+        input.addEventListener('input', () => {
+            clearTimeout(timer);
+            const term = input.value.trim();
+            list.replaceChildren();
+            if (term.length < 2) return;
+            timer = setTimeout(async () => {
+                try {
+                    const response = await fetch(`${endpoint}?term=${encodeURIComponent(term)}`);
+                    if (!response.ok) return;
+                    (await response.json()).forEach(url => {
+                        const option = document.createElement('option');
+                        option.value = url;
+                        list.appendChild(option);
+                    });
+                } catch { list.replaceChildren(); }
+            }, 200);
+        });
+    });
+})();
+</script>
+}

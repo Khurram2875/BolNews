@@ -26,6 +26,7 @@ builder.Services.AddControllersWithViews(options =>
     options.Filters.AddService<BolNews.Web.Filters.AdminTwoFactorEnrollmentFilter>());
 builder.Services.AddScoped<BolNews.Web.Filters.AdminTwoFactorEnrollmentFilter>();
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<UrlRedirectCache>();
 builder.Services.AddSingleton<BolNews.Web.Services.ShowCarouselService>();
 builder.Services.AddSession(options =>
 {
@@ -204,6 +205,7 @@ app.UseStaticFiles(new StaticFileOptions
 });
 
 app.UseRouting();
+app.UseMiddleware<UrlRedirectMiddleware>();
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
