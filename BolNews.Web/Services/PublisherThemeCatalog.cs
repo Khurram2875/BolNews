@@ -217,11 +217,23 @@ public static class PublisherThemeCatalog
         var primaryRgb = ToRgb(primary);
         var accentRgb = ToRgb(accent);
 
-        return fontFaces + sizeCss + PublisherStyleCss.Build(profile.Style) + $":root{{--bn-font-urdu:{StackFor(urduFont)};--bn-bg:{background};--bn-surface:{surface};--bn-surface-alt:{surfaceAlt};--bn-border:{border};--bn-text-primary:{text};--bn-text-body:{bodyText};--bn-text-muted:{muted};--bn-brand-primary:{primary};--bn-brand-accent:{accent};--bn-brand-accent-hover:{Darken(accent)};--bn-accent:{primary};--bn-accent-hover:{Darken(primary)};--bn-nav-bg:{navBackground};--bn-nav-text:{navText};--bn-nav-text-hover:#ffffff;--bn-nav-active:{primary};--bn-ticker-bg:{accent};--bn-ticker-text:#ffffff;--bn-font-family:{font};--bn-font-body:{font};--bn-font-display:{font};--bn-font-ui:{font};--bn-font-accent:{font};--bs-body-font-family:var(--bn-font-family);--bs-body-bg:var(--bn-bg);--bs-body-color:var(--bn-text-primary);--bs-card-bg:var(--bn-surface);--bs-card-color:var(--bn-text-primary);--bs-border-color:var(--bn-border);--bs-primary-rgb:{primaryRgb};--bs-danger-rgb:{primaryRgb};--bs-link-color-rgb:{accentRgb};--bs-link-hover-color-rgb:{primaryRgb};}}";
+        return fontFaces + sizeCss + PublisherStyleCss.Build(profile.Style) + $":root{{--bn-font-urdu:{StackFor(urduFont)};--bn-bg:{background};--bn-surface:{surface};--bn-surface-alt:{surfaceAlt};--bn-border:{border};--bn-text-primary:{text};--bn-text-body:{bodyText};--bn-text-muted:{muted};--bn-brand-primary:{primary};--bn-brand-accent:{accent};--bn-brand-accent-hover:{Darken(accent)};--bn-accent:{primary};--bn-accent-hover:{Darken(primary)};--bn-primary-rgb:{primaryRgb};--bn-accent-rgb:{accentRgb};--bn-on-primary:{ContrastText(primary)};--bn-on-accent:{ContrastText(accent)};--bn-nav-bg:{navBackground};--bn-nav-text:{navText};--bn-nav-text-hover:#ffffff;--bn-nav-active:{primary};--bn-ticker-bg:{accent};--bn-ticker-text:#ffffff;--bn-font-family:{font};--bn-font-body:{font};--bn-font-display:{font};--bn-font-ui:{font};--bn-font-accent:{font};--bs-body-font-family:var(--bn-font-family);--bs-body-bg:var(--bn-bg);--bs-body-color:var(--bn-text-primary);--bs-card-bg:var(--bn-surface);--bs-card-color:var(--bn-text-primary);--bs-border-color:var(--bn-border);--bs-primary-rgb:{primaryRgb};--bs-danger-rgb:{primaryRgb};--bs-link-color-rgb:{accentRgb};--bs-link-hover-color-rgb:{primaryRgb};}}";
     }
 
     private static string SafeColor(string? value, string fallback) =>
         !string.IsNullOrWhiteSpace(value) && Regex.IsMatch(value, "^#[0-9a-fA-F]{6}$") ? value : fallback;
+
+    /// <summary>Black or white, whichever stays readable on top of the given colour (WCAG relative luminance).</summary>
+    private static string ContrastText(string hex)
+    {
+        double Channel(int index)
+        {
+            var c = Convert.ToInt32(hex.Substring(index * 2 - 1, 2), 16) / 255.0;
+            return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+        }
+        var luminance = 0.2126 * Channel(1) + 0.7152 * Channel(2) + 0.0722 * Channel(3);
+        return luminance > 0.4 ? "#111111" : "#ffffff";
+    }
 
     private static string ToRgb(string hex) => string.Join(",", Enumerable.Range(1, 3)
         .Select(index => Convert.ToInt32(hex.Substring(index * 2 - 1, 2), 16)));
