@@ -6,7 +6,7 @@ Use the upgrade procedure in [installation.md](../../productization/installation
 
 ## Manual SQL upgrade
 
-The combined SQL bundle targets a database whose `__EFMigrationsHistory` includes `20261018132435_AddArticleInternalLinkRules`. Confirm the target database and migration history before proceeding, and take a verified database backup. The bundle applies the productization and publisher customization migrations through `20261129000000_AddPublisherEmail`:
+The combined SQL bundle targets a database whose `__EFMigrationsHistory` includes `20261018132435_AddArticleInternalLinkRules`. Confirm the target database and migration history before proceeding, and take a verified database backup. The bundle applies the productization and publisher customization migrations through `20261212000000_AddPublisherVideos`:
 
 1. `20261021145958_ProductizationSettingsAndAdPlacements` (plus the related ad selector, stylesheet, and live-player columns included in `BolNews.Persistence/Sql/20261021_Productization_Upgrade.sql`)
 2. `20261023120000_AddSiteProfileFontFamily`
@@ -23,6 +23,9 @@ The combined SQL bundle targets a database whose `__EFMigrationsHistory` include
 13. `20261115020000_AddPublisherHomeLayout`
 14. `20261116000000_AddPublisherTts`
 15. `20261129000000_AddPublisherEmail`
+16. `20261201120000_AddAuthorProfileLinks`
+17. `20261201130000_ConfigurableEditorialWorkflow`
+18. `20261212000000_AddPublisherVideos`
 
 Apply `Combined_Upgrade.sql` once, or apply the matching individual upgrade scripts in order. If some migrations are already applied, compare `__EFMigrationsHistory` with the bundle and apply only the missing steps; do not rerun DDL blindly. `Combined_Rollback.sql` removes the corresponding tables and columns and can discard publisher-edited settings. Prefer restoring the pre-upgrade backup to recover data.
 

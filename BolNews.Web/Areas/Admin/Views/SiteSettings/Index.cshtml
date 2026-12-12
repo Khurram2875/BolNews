@@ -25,6 +25,7 @@
 			<li class="nav-item" role="presentation"><button class="nav-link" id="tab-home" data-bs-toggle="tab" data-bs-target="#pane-home" type="button" role="tab" aria-controls="pane-home" aria-selected="false">Home page</button></li>
 			<li class="nav-item" role="presentation"><button class="nav-link" id="tab-appearance" data-bs-toggle="tab" data-bs-target="#pane-appearance" type="button" role="tab" aria-controls="pane-appearance" aria-selected="false">Appearance</button></li>
 			<li class="nav-item" role="presentation"><button class="nav-link" id="tab-css" data-bs-toggle="tab" data-bs-target="#pane-css" type="button" role="tab" aria-controls="pane-css" aria-selected="false">Custom CSS</button></li>
+			<li class="nav-item" role="presentation"><button class="nav-link" id="tab-videos" data-bs-toggle="tab" data-bs-target="#pane-videos" type="button" role="tab" aria-controls="pane-videos" aria-selected="false">Videos</button></li>
 			<li class="nav-item" role="presentation"><button class="nav-link" id="tab-seo" data-bs-toggle="tab" data-bs-target="#pane-seo" type="button" role="tab" aria-controls="pane-seo" aria-selected="false">SEO &amp; ads</button></li>
 			<li class="nav-item" role="presentation"><button class="nav-link" id="tab-services" data-bs-toggle="tab" data-bs-target="#pane-services" type="button" role="tab" aria-controls="pane-services" aria-selected="false">Email &amp; services</button></li>
 		</ul>
@@ -515,6 +516,36 @@
 					</div>
 				</div>
 
+			</div>
+			<div class="tab-pane fade" id="pane-videos" role="tabpanel" aria-labelledby="tab-videos" tabindex="0">
+				<div class="card mb-4 shadow-sm">
+					<div class="card-header fw-semibold">Video carousel</div><div class="card-body row g-3">
+						<div class="col-12 d-flex flex-wrap gap-4">
+							<div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" name="Video.Enabled" value="true" id="videoEnabled" @(Model.Video.Enabled ? "checked" : null) /><input type="hidden" name="Video.Enabled" value="false" /><label class="form-check-label" for="videoEnabled">Enable video carousel</label></div>
+							<div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" name="Video.ShowOnHomePage" value="true" id="videoHome" @(Model.Video.ShowOnHomePage ? "checked" : null) /><input type="hidden" name="Video.ShowOnHomePage" value="false" /><label class="form-check-label" for="videoHome">Show on home page (trial placement)</label></div>
+							<div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" name="Video.PreviewOnHover" value="true" id="videoHover" @(Model.Video.PreviewOnHover ? "checked" : null) /><input type="hidden" name="Video.PreviewOnHover" value="false" /><label class="form-check-label" for="videoHover">Play a silent preview on hover</label></div>
+						</div>
+						<div class="col-md-4"><label class="form-label" for="videoHeading">Heading</label><input id="videoHeading" name="Video.Heading" value="@Model.Video.Heading" class="form-control" maxlength="60" /></div>
+						<div class="col-md-2"><label class="form-label" for="videoCount">Number of cards</label><input id="videoCount" name="Video.CardCount" type="number" min="1" max="20" value="@Model.Video.CardCount" class="form-control" /></div>
+						<div class="col-md-2"><label class="form-label" for="videoSeconds">Preview seconds</label><input id="videoSeconds" name="Video.PreviewSeconds" type="number" min="3" max="30" value="@Model.Video.PreviewSeconds" class="form-control" /></div>
+						<div class="col-md-4"><label class="form-label" for="videoDetails">Details page link</label><input id="videoDetails" name="Video.DetailsUrlPattern" value="@Model.Video.DetailsUrlPattern" class="form-control" placeholder="/videos/{id}" /><div class="form-text">Optional. {id} becomes the video id. Leave blank to open the video on YouTube.</div></div>
+						<div class="col-12">
+							<label class="form-label fw-semibold">YouTube links (up to @BolNews.Domain.Entities.VideoCarouselSettings.MaxSources)</label>
+							@{
+								var videoRows = Model.Video.Sources.ToList();
+								while (videoRows.Count < Math.Min(BolNews.Domain.Entities.VideoCarouselSettings.MaxSources, Model.Video.Sources.Count + 3)) videoRows.Add(new BolNews.Domain.Entities.VideoSource());
+							}
+							@for (var i = 0; i < videoRows.Count; i++)
+							{
+								<div class="input-group mb-2">
+									<input name="Video.Sources[@i].Url" value="@videoRows[i].Url" class="form-control" placeholder="https://www.youtube.com/playlist?list=... or a video, Short or channel link" />
+									<div class="input-group-text"><div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="Video.Sources[@i].IsShort" value="true" id="videoShort@(i)" @(videoRows[i].IsShort ? "checked" : null) /><input type="hidden" name="Video.Sources[@i].IsShort" value="false" /><label class="form-check-label ms-1" for="videoShort@(i)">Shorts</label></div></div>
+								</div>
+							}
+							<div class="form-text">Use a playlist page link (youtube.com/playlist?list=...), a single video or Short link, or a channel link of the form youtube.com/channel/UC.... Tick "Shorts" for vertical videos. Videos appear in the order of the links; the playlist or channel must be public. New videos appear within about 30 minutes. Save the settings, then reopen this tab to get more empty rows.</div>
+						</div>
+					</div>
+				</div>
 			</div>
 			<div class="tab-pane fade" id="pane-seo" role="tabpanel" aria-labelledby="tab-seo" tabindex="0">
 				<div class="card mb-4 shadow-sm">

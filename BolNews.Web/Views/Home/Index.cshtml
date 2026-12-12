@@ -57,6 +57,11 @@
     }
 </div>
 
+@if (siteProfile.Video.Enabled && siteProfile.Video.ShowOnHomePage)
+{
+    <div class="container">@await Component.InvokeAsync("VideoCarousel")</div>
+}
+
 @await Component.InvokeAsync("AdZone", new { zone = "home.content" })
 
 @await Component.InvokeAsync("HomeCategories", new { slots })

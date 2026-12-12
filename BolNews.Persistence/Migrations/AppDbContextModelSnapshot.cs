@@ -1380,6 +1380,9 @@ namespace BolNews.Persistence.Migrations
                     b.Property<string>("EmailSettingsJson")
                         .HasColumnType("longtext");
 
+                    b.Property<string>("VideoSettingsJson")
+                        .HasColumnType("longtext");
+
                     b.Property<string>("StyleSettingsJson")
                         .HasColumnType("longtext");
 

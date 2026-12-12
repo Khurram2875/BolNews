@@ -1,0 +1,43 @@
+@model BolNews.Web.ViewComponents.VideoCarouselVM
+@{
+    const string assetsKey = "bn-video-carousel-assets";
+    var firstOnPage = ViewContext.HttpContext.Items[assetsKey] is null;
+    ViewContext.HttpContext.Items[assetsKey] = true;
+    var s = Model.Settings;
+    string CardUrl(BolNews.Web.Services.Video.VideoCard c) =>
+        !string.IsNullOrWhiteSpace(s.DetailsUrlPattern)
+            ? s.DetailsUrlPattern.Replace("{id}", Uri.EscapeDataString(c.VideoId))
+            : (c.IsShort ? $"https://www.youtube.com/shorts/{c.VideoId}" : $"https://www.youtube.com/watch?v={c.VideoId}");
+    var external = string.IsNullOrWhiteSpace(s.DetailsUrlPattern);
+}
+@if (firstOnPage)
+{
+    <link rel="stylesheet" href="~/css/video-carousel.min.css" asp-append-version="true" />
+    <script src="~/js/video-carousel.min.js" asp-append-version="true" defer></script>
+}
+<section class="bn-vc" data-video-carousel data-preview="@(s.PreviewOnHover ? "1" : "0")" data-preview-seconds="@s.PreviewSeconds" aria-label="@Model.Heading">
+    <div class="bn-vc__head">
+        @if (!string.IsNullOrWhiteSpace(Model.Heading))
+        {
+            <h2 class="bn-vc__title">@Model.Heading</h2>
+        }
+        <div class="bn-vc__nav">
+            <button type="button" class="bn-vc__btn" data-vc-prev aria-label="@T["Previous"]">&#8249;</button>
+            <button type="button" class="bn-vc__btn" data-vc-next aria-label="@T["Next"]">&#8250;</button>
+        </div>
+    </div>
+    <ul class="bn-vc__track" data-vc-track>
+        @foreach (var c in Model.Cards)
+        {
+            <li class="bn-vc__card@(c.IsShort ? " bn-vc__card--short" : "")" data-video-id="@c.VideoId">
+                <a class="bn-vc__link" href="@CardUrl(c)" target="@(external ? "_blank" : null)" rel="@(external ? "noopener noreferrer" : null)">
+                    <span class="bn-vc__media">
+                        <img src="@c.ThumbnailUrl" alt="" loading="lazy" decoding="async" />
+                        <span class="bn-vc__play" aria-hidden="true"></span>
+                    </span>
+                    <span class="bn-vc__caption">@c.Title</span>
+                </a>
+            </li>
+        }
+    </ul>
+</section>

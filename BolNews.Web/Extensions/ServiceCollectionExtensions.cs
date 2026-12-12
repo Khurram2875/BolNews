@@ -33,6 +33,12 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAnalyticsService, AnalyticsService>();
         services.AddScoped<IAdService, AdService>();
         services.AddScoped<SiteProfileService>();
+        services.AddHttpClient(BolNews.Web.Services.Video.YoutubeVideoService.HttpClientName, c =>
+        {
+            c.Timeout = TimeSpan.FromSeconds(8);
+            c.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; PublisherCms/1.0)");
+        });
+        services.AddSingleton<BolNews.Web.Services.Video.YoutubeVideoService>();
         services.AddScoped<IEditorialWorkflowSettingsProvider, EditorialWorkflowSettingsProvider>();
         services.AddHttpClient(BolNews.Web.Services.Tts.TtsHttp.ClientName, c => c.Timeout = TimeSpan.FromSeconds(120));
         services.AddSingleton<BolNews.Web.Services.Tts.TtsKeyProtector>();

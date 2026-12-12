@@ -87,6 +87,16 @@ public class SiteProfile
         get => _email ??= EmailSettings.FromJson(EmailSettingsJson);
         set => _email = EmailSettings.Normalize(value);
     }
+    /// <summary>Video carousel settings as JSON (YouTube sources, card count, hover preview).</summary>
+    public string? VideoSettingsJson { get; set; }
+
+    private VideoCarouselSettings? _video;
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public VideoCarouselSettings Video
+    {
+        get => _video ??= VideoCarouselSettings.FromJson(VideoSettingsJson);
+        set => _video = VideoCarouselSettings.Normalize(value);
+    }
     public string? AdScriptUrl { get; set; }
     public string? WhatsAppUrl { get; set; }
     public string? FacebookUrl { get; set; }

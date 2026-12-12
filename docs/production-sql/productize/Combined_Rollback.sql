@@ -2,6 +2,16 @@
 -- MySQL / MariaDB. Back up the database first. Run top to bottom, once.
 -- Each section is guarded by __EFMigrationsHistory where its source script is; do not reorder.
 
+-- ======== BEGIN docs/production-sql/20261212000000_AddPublisherVideos_Rollback.sql ========
+START TRANSACTION;
+
+ALTER TABLE `SiteProfiles` DROP COLUMN `VideoSettingsJson`;
+
+DELETE FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261212000000_AddPublisherVideos';
+
+COMMIT;
+-- ======== END docs/production-sql/20261212000000_AddPublisherVideos_Rollback.sql ========
+
 -- ======== BEGIN BolNews.Persistence/Migrations/20261201130000_ConfigurableEditorialWorkflow.cs ========
 START TRANSACTION;
 

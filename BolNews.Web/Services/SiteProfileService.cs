@@ -31,6 +31,7 @@ public sealed class SiteProfileService(AppDbContext db, IMemoryCache cache, IHtt
         draft.StyleSettingsJson = StyleSettings.Normalize(draft.Style).ToJson();
         draft.CustomBlocksJson = draft.Blocks.ToJson();
         draft.HomeLayoutJson = draft.HomeLayout.ToJson();
+        draft.VideoSettingsJson = draft.Video.ToJson();
         var token = Guid.NewGuid().ToString("N");
         cache.Set(PreviewKeyPrefix + token, draft, PreviewLifetime);
         return token;
@@ -62,6 +63,7 @@ public sealed class SiteProfileService(AppDbContext db, IMemoryCache cache, IHtt
         input.HomeLayoutJson = input.HomeLayout.ToJson();
         input.TtsSettingsJson = input.Tts.ToJson();
         input.EmailSettingsJson = input.Email.ToJson();
+        input.VideoSettingsJson = input.Video.ToJson();
         var profile = await db.SiteProfiles.FirstOrDefaultAsync(cancellationToken);
         if (profile is null)
         {

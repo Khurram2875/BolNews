@@ -474,3 +474,16 @@ VALUES ('20261201130000_ConfigurableEditorialWorkflow', '8.0.25');
 
 COMMIT;
 -- ======== END BolNews.Persistence/Migrations/20261201130000_ConfigurableEditorialWorkflow.cs ========
+
+
+-- ======== BEGIN docs/production-sql/20261212000000_AddPublisherVideos.sql ========
+-- Publisher video carousel settings. Run after 20261201130000_ConfigurableEditorialWorkflow.
+START TRANSACTION;
+
+ALTER TABLE `SiteProfiles` ADD COLUMN `VideoSettingsJson` longtext CHARACTER SET utf8mb4 NULL;
+
+INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+VALUES ('20261212000000_AddPublisherVideos', '8.0.25');
+
+COMMIT;
+-- ======== END docs/production-sql/20261212000000_AddPublisherVideos.sql ========

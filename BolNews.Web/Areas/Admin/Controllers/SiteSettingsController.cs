@@ -60,6 +60,7 @@ public sealed class SiteSettingsController(
         draft.Style = model.Style;
         draft.Blocks = CleanBlocks(model.Blocks, out _);
         draft.HomeLayout = HomeLayoutSettings.Normalize(model.HomeLayout);
+        draft.Video = VideoCarouselSettings.Normalize(model.Video);
         draft.EmailSettingsJson = saved.EmailSettingsJson; // previews never touch or expose the email password
         draft.TtsSettingsJson = saved.TtsSettingsJson; // previews never touch or expose the text-to-speech key
 
@@ -238,6 +239,16 @@ public sealed class SiteSettingsController(
         foreach (var problem in model.Style.Validate())
             ModelState.AddModelError(string.Empty, problem);
         model.HomeLayout = HomeLayoutSettings.Normalize(model.HomeLayout);
+        var rawDetails = model.Video?.DetailsUrlPattern;
+        model.Video = VideoCarouselSettings.Normalize(model.Video);
+        if (!VideoCarouselSettings.IsValidDetailsPattern(rawDetails))
+            ModelState.AddModelError("Video.DetailsUrlPattern", "The video details link must start with / or https://");
+        for (var i = 0; i < model.Video.Sources.Count; i++)
+        {
+            var check = BolNews.Web.Services.Video.YoutubeUrl.Parse(model.Video.Sources[i].Url, model.Video.Sources[i].IsShort);
+            if (!check.IsValid)
+                ModelState.AddModelError(string.Empty, $"Video link {i + 1}: {check.Error}");
+        }
         model.Blocks = CleanBlocks(model.Blocks, out var blockProblems);
         foreach (var problem in blockProblems)
             ModelState.AddModelError(string.Empty, problem);
