@@ -5,7 +5,7 @@ namespace BolNews.Domain.Entities;
 /// <summary>One category column in the home page category section.</summary>
 public class HomeCategoryRow
 {
-    public string Slug { get; set; } = string.Empty;
+    public string? Slug { get; set; }
     public bool Enabled { get; set; } = true;
     public int Count { get; set; } = 4;
     public int Order { get; set; }
@@ -107,7 +107,7 @@ public class HomeLayoutSettings
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         s.Categories = s.Categories
             .Where(r => r is not null && !string.IsNullOrWhiteSpace(r.Slug))
-            .Select(r => { r.Slug = r.Slug.Trim().ToLowerInvariant(); r.Count = Math.Clamp(r.Count, 1, 5); return r; })
+            .Select(r => { r.Slug = r.Slug!.Trim().ToLowerInvariant(); r.Count = Math.Clamp(r.Count, 1, 5); return r; })
             .Where(r => seen.Add(r.Slug))
             .OrderBy(r => r.Order)
             .Select((r, i) => { r.Order = i + 1; return r; })

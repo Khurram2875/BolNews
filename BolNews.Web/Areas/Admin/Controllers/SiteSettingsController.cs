@@ -57,7 +57,7 @@ public sealed class SiteSettingsController(
         draft.ThemeName = PublisherThemeCatalog.NormalizeTheme(model.ThemeName);
         draft.FontFamily = PublisherThemeCatalog.NormalizeFont(model.FontFamily);
         draft.LanguageCode = PublisherThemeCatalog.NormalizeLanguage(model.LanguageCode);
-        draft.Style = model.Style;
+        draft.Style = StyleSettings.Normalize(model.Style);
         draft.Blocks = CleanBlocks(model.Blocks, out _);
         draft.HomeLayout = HomeLayoutSettings.Normalize(model.HomeLayout);
         draft.Video = VideoCarouselSettings.Normalize(model.Video);

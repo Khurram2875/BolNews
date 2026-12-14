@@ -45,7 +45,7 @@ public class SiteProfile
     public StyleSettings Style
     {
         get => _style ??= StyleSettings.FromJson(StyleSettingsJson);
-        set => _style = StyleSettings.Normalize(value);
+        set => _style = value ?? new StyleSettings();
     }
     public string? CustomBlocksJson { get; set; }
 
@@ -65,7 +65,7 @@ public class SiteProfile
     public HomeLayoutSettings HomeLayout
     {
         get => _homeLayout ??= HomeLayoutSettings.FromJson(HomeLayoutJson);
-        set => _homeLayout = HomeLayoutSettings.Normalize(value);
+        set => _homeLayout = value ?? new HomeLayoutSettings();
     }
     /// <summary>Server text-to-speech settings (JSON; the API key inside is encrypted).</summary>
     public string? TtsSettingsJson { get; set; }
@@ -75,7 +75,7 @@ public class SiteProfile
     public TtsSettings Tts
     {
         get => _tts ??= TtsSettings.FromJson(TtsSettingsJson);
-        set => _tts = TtsSettings.Normalize(value);
+        set => _tts = value ?? new TtsSettings();
     }
     /// <summary>Outgoing email (SMTP) settings as JSON; the password inside is encrypted.</summary>
     public string? EmailSettingsJson { get; set; }
@@ -85,7 +85,9 @@ public class SiteProfile
     public EmailSettings Email
     {
         get => _email ??= EmailSettings.FromJson(EmailSettingsJson);
-        set => _email = EmailSettings.Normalize(value);
+        // Setters never normalise: tidying lists while MVC is binding drops posted rows and leaves the form invalid with a blank error.
+        // Normalize() runs explicitly on save and preview.
+        set => _email = value ?? new EmailSettings();
     }
     /// <summary>Video carousel settings as JSON (YouTube sources, card count, hover preview).</summary>
     public string? VideoSettingsJson { get; set; }

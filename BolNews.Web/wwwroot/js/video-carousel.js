@@ -19,8 +19,9 @@
     if (!media || !id) return;
     var f = document.createElement('iframe');
     f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) +
-      '?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&disablekb=1&iv_load_policy=3';
+      '?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&disablekb=1&iv_load_policy=3&origin=' + encodeURIComponent(location.origin);
     f.setAttribute('allow', 'autoplay; encrypted-media');
+    f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin'); // YouTube refuses some embeds that arrive without a referrer
     f.setAttribute('tabindex', '-1');
     f.setAttribute('aria-hidden', 'true');
     f.setAttribute('loading', 'lazy');
