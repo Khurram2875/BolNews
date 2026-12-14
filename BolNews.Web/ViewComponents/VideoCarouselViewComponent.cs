@@ -29,7 +29,7 @@ public sealed class VideoCarouselViewComponent(SiteProfileService profiles, Yout
         var cards = await videos.GetCardsAsync(settings, take, HttpContext.RequestAborted);
         if (cards.Count == 0) return Content(string.Empty);
 
-        var title = string.IsNullOrWhiteSpace(heading) ? settings.Heading : heading.Trim();
+        var title = string.IsNullOrWhiteSpace(heading) ? (settings.Heading ?? string.Empty) : heading.Trim();
         return View(new VideoCarouselVM { Settings = settings, Heading = title, Cards = cards });
     }
 }

@@ -6,7 +6,7 @@
     var s = Model.Settings;
     string CardUrl(BolNews.Web.Services.Video.VideoCard c) =>
         !string.IsNullOrWhiteSpace(s.DetailsUrlPattern)
-            ? s.DetailsUrlPattern.Replace("{id}", Uri.EscapeDataString(c.VideoId))
+            ? s.DetailsUrlPattern!.Replace("{id}", Uri.EscapeDataString(c.VideoId))
             : (c.IsShort ? $"https://www.youtube.com/shorts/{c.VideoId}" : $"https://www.youtube.com/watch?v={c.VideoId}");
     var external = string.IsNullOrWhiteSpace(s.DetailsUrlPattern);
 }

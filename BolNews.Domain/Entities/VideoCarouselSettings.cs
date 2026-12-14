@@ -5,7 +5,8 @@ namespace BolNews.Domain.Entities;
 /// <summary>One YouTube link the publisher added: a playlist, a channel, a single video or a Short.</summary>
 public class VideoSource
 {
-    public string Url { get; set; } = string.Empty;
+    // Nullable on purpose: a blank row posts an empty string, which MVC would otherwise reject as "required" and block the whole save.
+    public string? Url { get; set; }
     /// <summary>The videos from this link are vertical Shorts (shown as portrait cards).</summary>
     public bool IsShort { get; set; }
 }
@@ -21,7 +22,7 @@ public class VideoCarouselSettings
     public bool Enabled { get; set; }
     /// <summary>Temporary placement while the final placements are decided: show the carousel under the home page hero.</summary>
     public bool ShowOnHomePage { get; set; }
-    public string Heading { get; set; } = "Videos";
+    public string? Heading { get; set; } = "Videos";
     public int CardCount { get; set; } = 8;
     public bool PreviewOnHover { get; set; } = true;
     public int PreviewSeconds { get; set; } = 10;
@@ -29,7 +30,7 @@ public class VideoCarouselSettings
     /// Where a card leads. "{id}" is replaced by the YouTube video id, for example "/videos/{id}". Empty means the card opens the
     /// video on YouTube in a new tab until the details page exists.
     /// </summary>
-    public string DetailsUrlPattern { get; set; } = string.Empty;
+    public string? DetailsUrlPattern { get; set; }
     public List<VideoSource> Sources { get; set; } = new();
 
     public string ToJson() => JsonSerializer.Serialize(Normalize(this));
@@ -52,11 +53,11 @@ public class VideoCarouselSettings
         if (s.Heading.Length > 60) s.Heading = s.Heading[..60];
         s.CardCount = Math.Clamp(s.CardCount, 1, 20);
         s.PreviewSeconds = Math.Clamp(s.PreviewSeconds, 3, 30);
-        s.DetailsUrlPattern = (s.DetailsUrlPattern ?? string.Empty).Trim();
-        if (!IsValidDetailsPattern(s.DetailsUrlPattern)) s.DetailsUrlPattern = string.Empty;
+        var pattern = (s.DetailsUrlPattern ?? string.Empty).Trim();
+        s.DetailsUrlPattern = IsValidDetailsPattern(pattern) ? pattern : string.Empty;
         s.Sources = (s.Sources ?? new())
             .Where(x => x is not null && !string.IsNullOrWhiteSpace(x.Url))
-            .Select(x => new VideoSource { Url = x.Url.Trim(), IsShort = x.IsShort })
+            .Select(x => new VideoSource { Url = x.Url!.Trim(), IsShort = x.IsShort })
             .Take(MaxSources)
             .ToList();
         return s;
