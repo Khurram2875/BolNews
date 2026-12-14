@@ -6,8 +6,8 @@
     var s = Model.Settings;
     string CardUrl(BolNews.Web.Services.Video.VideoCard c) =>
         !string.IsNullOrWhiteSpace(s.DetailsUrlPattern)
-            ? s.DetailsUrlPattern!.Replace("{id}", Uri.EscapeDataString(c.VideoId))
-            : (c.IsShort ? $"https://www.youtube.com/shorts/{c.VideoId}" : $"https://www.youtube.com/watch?v={c.VideoId}");
+            ? s.DetailsUrlPattern!.Replace("{id}", Uri.EscapeDataString(c.DetailsKey))
+            : (c.IsMedia ? c.MediaUrl! : c.IsShort ? $"https://www.youtube.com/shorts/{c.VideoId}" : $"https://www.youtube.com/watch?v={c.VideoId}");
     var external = string.IsNullOrWhiteSpace(s.DetailsUrlPattern);
 }
 @if (firstOnPage)
@@ -29,10 +29,17 @@
     <ul class="bn-vc__track" data-vc-track>
         @foreach (var c in Model.Cards)
         {
-            <li class="bn-vc__card@(c.IsShort ? " bn-vc__card--short" : "")" data-video-id="@c.VideoId">
+            <li class="bn-vc__card" data-video-id="@(c.IsMedia ? null : c.VideoId)" data-media-src="@(c.IsMedia ? c.MediaUrl : null)">
                 <a class="bn-vc__link" href="@CardUrl(c)" target="@(external ? "_blank" : null)" rel="@(external ? "noopener noreferrer" : null)">
                     <span class="bn-vc__media">
-                        <img src="@c.ThumbnailUrl" alt="" loading="lazy" decoding="async" />
+                        @if (!string.IsNullOrEmpty(c.ThumbnailUrl))
+                        {
+                            <img src="@c.ThumbnailUrl" alt="" loading="lazy" decoding="async" />
+                        }
+                        @if (c.IsShort)
+                        {
+                            <span class="bn-vc__tag">Shorts</span>
+                        }
                         <span class="bn-vc__play" aria-hidden="true"></span>
                     </span>
                     <span class="bn-vc__caption">@c.Title</span>

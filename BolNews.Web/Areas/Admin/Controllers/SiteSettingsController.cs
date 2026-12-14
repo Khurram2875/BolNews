@@ -243,11 +243,22 @@ public sealed class SiteSettingsController(
         model.Video = VideoCarouselSettings.Normalize(model.Video);
         if (!VideoCarouselSettings.IsValidDetailsPattern(rawDetails))
             ModelState.AddModelError("Video.DetailsUrlPattern", "The video details link must start with / or https://");
+        var mediaLibrary = HttpContext.RequestServices.GetRequiredService<BolNews.Application.Interfaces.IMediaLibraryService>();
         for (var i = 0; i < model.Video.Sources.Count; i++)
         {
-            var check = BolNews.Web.Services.Video.YoutubeUrl.Parse(model.Video.Sources[i].Url, model.Video.Sources[i].IsShort);
+            var source = model.Video.Sources[i];
+            if (source.IsMedia)
+            {
+                var asset = await mediaLibrary.GetByIdAsync(source.MediaAssetId!.Value);
+                if (asset is null || asset.MediaType != BolNews.Domain.Enums.MediaType.Video)
+                    ModelState.AddModelError(string.Empty, $"Video {i + 1}: that media library video no longer exists. Remove it from the list.");
+                else
+                    source.Label = string.IsNullOrWhiteSpace(asset.Caption) ? (source.Label ?? asset.OriginalFileName) : asset.Caption.Trim();
+                continue;
+            }
+            var check = BolNews.Web.Services.Video.YoutubeUrl.Parse(source.Url, source.IsShort);
             if (!check.IsValid)
-                ModelState.AddModelError(string.Empty, $"Video link {i + 1}: {check.Error}");
+                ModelState.AddModelError(string.Empty, $"Video {i + 1}: {check.Error}");
         }
         model.Blocks = CleanBlocks(model.Blocks, out var blockProblems);
         foreach (var problem in blockProblems)

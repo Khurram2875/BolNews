@@ -4,9 +4,13 @@ using System.Xml.Linq;
 namespace BolNews.Web.Services.Video;
 
 /// <summary>One video as shown on a carousel card.</summary>
-public sealed record VideoCard(string VideoId, string Title, DateTime? PublishedAt, bool IsShort)
+public sealed record VideoCard(string VideoId, string Title, DateTime? PublishedAt, bool IsShort, string? MediaUrl = null, string? PosterUrl = null)
 {
-    public string ThumbnailUrl => $"https://i.ytimg.com/vi/{VideoId}/hqdefault.jpg";
+    /// <summary>True for a video from the media library (played with the browser's own video player).</summary>
+    public bool IsMedia => MediaUrl is not null;
+    public string? ThumbnailUrl => IsMedia ? PosterUrl : $"https://i.ytimg.com/vi/{VideoId}/hqdefault.jpg";
+    /// <summary>The value that replaces {id} in the details link. Media videos use "m.123" so they cannot clash with a YouTube id.</summary>
+    public string DetailsKey => IsMedia ? "m." + VideoId : VideoId;
 }
 
 /// <summary>Reads YouTube's public Atom feeds (playlists and channels) and oEmbed answers. Needs no API key.</summary>

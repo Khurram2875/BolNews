@@ -40,4 +40,31 @@ public class VideoCarouselTests
         s.DetailsUrlPattern.Should().BeEmpty();
         s.Sources.Should().ContainSingle();
     }
+
+    [Fact]
+    public void Normalize_keeps_order_and_mixes_media_and_youtube_rows()
+    {
+        var s = VideoCarouselSettings.Normalize(new VideoCarouselSettings
+        {
+            Sources =
+            {
+                new VideoSource { Url = " https://youtu.be/dQw4w9WgXcQ ", Limit = 99 },
+                new VideoSource { MediaAssetId = 7, Url = "ignored", Label = " My clip " },
+                new VideoSource { Url = "" },
+                new VideoSource { MediaAssetId = 0, Url = "" }
+            }
+        });
+        s.Sources.Should().HaveCount(2);
+        s.Sources[0].Limit.Should().Be(20);
+        s.Sources[1].IsMedia.Should().BeTrue();
+        s.Sources[1].Url.Should().BeNull();
+        s.Sources[1].Label.Should().Be("My clip");
+    }
+
+    [Fact]
+    public void Card_details_key_separates_media_from_youtube()
+    {
+        new VideoCard("dQw4w9WgXcQ", "t", null, false).DetailsKey.Should().Be("dQw4w9WgXcQ");
+        new VideoCard("12", "t", null, false, "/uploads/media/a.mp4", null).DetailsKey.Should().Be("m.12");
+    }
 }

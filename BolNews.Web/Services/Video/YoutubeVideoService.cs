@@ -10,15 +10,12 @@ public sealed class YoutubeVideoService(IHttpClientFactory httpFactory, IMemoryC
     private static readonly TimeSpan Fresh = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan Failed = TimeSpan.FromMinutes(5);
 
-    public async Task<IReadOnlyList<VideoCard>> GetCardsAsync(VideoCarouselSettings settings, int count, CancellationToken ct = default)
+    /// <summary>The videos behind one YouTube link, cached per link so a slow or failing link never holds up the others.</summary>
+    public async Task<IReadOnlyList<VideoCard>> GetSourceCardsAsync(VideoSource source, CancellationToken ct = default)
     {
-        var key = "yt-videos:" + count + ":" + string.Join('|', settings.Sources.Select(s => (s.IsShort ? "s:" : "v:") + s.Url));
+        var key = "yt-source:" + (source.IsShort ? "s:" : "v:") + source.Url;
         if (cache.TryGetValue(key, out IReadOnlyList<VideoCard>? hit) && hit is not null) return hit;
-
-        var perSource = await Task.WhenAll(settings.Sources.Select(s => LoadSourceAsync(s, ct)));
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        var cards = perSource.SelectMany(x => x).Where(c => seen.Add(c.VideoId)).Take(count).ToList();
-
+        var cards = await LoadSourceAsync(source, ct);
         cache.Set(key, (IReadOnlyList<VideoCard>)cards, cards.Count > 0 ? Fresh : Failed);
         return cards;
     }

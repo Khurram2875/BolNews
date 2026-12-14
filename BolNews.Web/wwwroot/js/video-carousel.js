@@ -4,10 +4,13 @@
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
     (navigator.connection && navigator.connection.saveData);
   var playing = null; // { card, frame, timer }
+  var finished = null; // card whose preview just ended; it will not restart until the pointer leaves it
+  function finish() { if (playing) finished = playing.card; stop(); }
 
   function stop() {
     if (!playing) return;
     clearTimeout(playing.timer);
+    if (playing.frame.pause) { try { playing.frame.pause(); } catch (e) {} }
     if (playing.frame.parentNode) playing.frame.parentNode.removeChild(playing.frame);
     playing = null;
   }
@@ -16,7 +19,20 @@
     stop();
     var media = card.querySelector('.bn-vc__media');
     var id = card.getAttribute('data-video-id');
-    if (!media || !id) return;
+    var file = card.getAttribute('data-media-src');
+    if (!media || (!id && !file)) return;
+    if (file) {
+      // A video from the media library plays in the browser's own player.
+      var v = document.createElement('video');
+      v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true; v.controls = false;
+      v.setAttribute('aria-hidden', 'true');
+      v.setAttribute('tabindex', '-1');
+      v.src = file;
+      media.appendChild(v);
+      var p = v.play(); if (p && p.catch) p.catch(function () { stop(); });
+      playing = { card: card, frame: v, timer: setTimeout(finish, seconds * 1000) };
+      return;
+    }
     var f = document.createElement('iframe');
     f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) +
       '?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&disablekb=1&iv_load_policy=3&origin=' + encodeURIComponent(location.origin);
@@ -27,7 +43,7 @@
     f.setAttribute('loading', 'lazy');
     f.title = '';
     media.appendChild(f);
-    playing = { card: card, frame: f, timer: setTimeout(stop, seconds * 1000) };
+    playing = { card: card, frame: f, timer: setTimeout(finish, seconds * 1000) };
   }
 
   function init(root) {
@@ -57,7 +73,7 @@
     var wait = null;
     function enter(e) {
       var card = e.target.closest && e.target.closest('.bn-vc__card');
-      if (!card || !track.contains(card)) return;
+      if (!card || !track.contains(card) || card === finished) return;
       clearTimeout(wait);
       wait = setTimeout(function () { start(card, seconds); }, 250);
     }
@@ -65,6 +81,7 @@
       var card = e.target.closest && e.target.closest('.bn-vc__card');
       if (!card) return;
       clearTimeout(wait);
+      if (finished === card) finished = null;
       if (playing && playing.card === card) stop();
     }
     track.addEventListener('mouseover', enter);

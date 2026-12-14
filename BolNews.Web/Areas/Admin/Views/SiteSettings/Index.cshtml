@@ -531,25 +531,114 @@
 						<div class="col-md-4"><label class="form-label" for="videoHeading">Heading</label><input id="videoHeading" name="Video.Heading" value="@Model.Video.Heading" class="form-control" maxlength="60" /></div>
 						<div class="col-md-2"><label class="form-label" for="videoCount">Number of cards</label><input id="videoCount" name="Video.CardCount" type="number" min="1" max="20" value="@Model.Video.CardCount" class="form-control" /></div>
 						<div class="col-md-2"><label class="form-label" for="videoSeconds">Preview seconds</label><input id="videoSeconds" name="Video.PreviewSeconds" type="number" min="3" max="30" value="@Model.Video.PreviewSeconds" class="form-control" /></div>
-						<div class="col-md-4"><label class="form-label" for="videoDetails">Details page link</label><input id="videoDetails" name="Video.DetailsUrlPattern" value="@Model.Video.DetailsUrlPattern" class="form-control" placeholder="/videos/{id}" /><div class="form-text">Optional. {id} becomes the video id. Leave blank to open the video on YouTube.</div></div>
+						<div class="col-md-4"><label class="form-label" for="videoDetails">Details page link</label><input id="videoDetails" name="Video.DetailsUrlPattern" value="@Model.Video.DetailsUrlPattern" class="form-control" placeholder="/videos/{id}" /><div class="form-text">Optional. {id} becomes the YouTube video id (or m.123 for a media library video). Leave blank to open the video itself.</div></div>
 						<div class="col-12">
-							<label class="form-label fw-semibold">YouTube links (up to @BolNews.Domain.Entities.VideoCarouselSettings.MaxSources)</label>
-							@{
-								var videoRows = Model.Video.Sources.ToList();
-								while (videoRows.Count < Math.Min(BolNews.Domain.Entities.VideoCarouselSettings.MaxSources, Model.Video.Sources.Count + 3)) videoRows.Add(new BolNews.Domain.Entities.VideoSource());
-							}
-							@for (var i = 0; i < videoRows.Count; i++)
-							{
-								<div class="input-group mb-2">
-									<input name="Video.Sources[@i].Url" value="@videoRows[i].Url" class="form-control" placeholder="https://www.youtube.com/playlist?list=... or a video, Short or channel link" />
-									<div class="input-group-text"><div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="Video.Sources[@i].IsShort" value="true" id="videoShort@(i)" @(videoRows[i].IsShort ? "checked" : null) /><input type="hidden" name="Video.Sources[@i].IsShort" value="false" /><label class="form-check-label ms-1" for="videoShort@(i)">Shorts</label></div></div>
-								</div>
-							}
-							<div class="form-text">Use a playlist page link (youtube.com/playlist?list=...), a single video or Short link, or a channel link of the form youtube.com/channel/UC.... Tick "Shorts" for vertical videos. Videos appear in the order of the links; the playlist or channel must be public. New videos appear within about 30 minutes. Save the settings, then reopen this tab to get more empty rows.</div>
+							<label class="form-label fw-semibold">Videos, in the order they appear (up to @BolNews.Domain.Entities.VideoCarouselSettings.MaxSources)</label>
+							<div id="videoSources" class="d-grid gap-2">
+								@foreach (var source in Model.Video.Sources)
+								{
+									@if (source.IsMedia)
+									{
+										<div class="input-group video-source" data-kind="media">
+											<span class="input-group-text">Media library</span>
+											<input type="hidden" name="Video.Sources[0].MediaAssetId" value="@source.MediaAssetId" />
+											<input type="hidden" name="Video.Sources[0].Label" value="@source.Label" />
+											<input class="form-control video-source-label" value="@(source.Label ?? ("Video #" + source.MediaAssetId))" readonly tabindex="-1" />
+											<button type="button" class="btn btn-outline-secondary" data-vs="up" title="Move up" aria-label="Move up">&#9650;</button>
+											<button type="button" class="btn btn-outline-secondary" data-vs="down" title="Move down" aria-label="Move down">&#9660;</button>
+											<button type="button" class="btn btn-outline-danger" data-vs="remove" title="Remove" aria-label="Remove">&times;</button>
+										</div>
+									}
+									else
+									{
+										<div class="input-group video-source" data-kind="youtube">
+											<span class="input-group-text">YouTube</span>
+											<input name="Video.Sources[0].Url" value="@source.Url" class="form-control" placeholder="Playlist, video, Short or channel link" />
+											<span class="input-group-text"><label class="mb-0"><input class="form-check-input mt-0 me-1" type="checkbox" name="Video.Sources[0].IsShort" value="true" @(source.IsShort ? "checked" : null) /><input type="hidden" name="Video.Sources[0].IsShort" value="false" />Shorts</label></span>
+											<input name="Video.Sources[0].Limit" type="number" min="0" max="20" value="@(source.Limit ?? 0)" class="form-control" style="max-width:5.5rem" title="Most videos to take from this link (0 = all)" aria-label="Most videos from this link" />
+											<button type="button" class="btn btn-outline-secondary" data-vs="up" title="Move up" aria-label="Move up">&#9650;</button>
+											<button type="button" class="btn btn-outline-secondary" data-vs="down" title="Move down" aria-label="Move down">&#9660;</button>
+											<button type="button" class="btn btn-outline-danger" data-vs="remove" title="Remove" aria-label="Remove">&times;</button>
+										</div>
+									}
+								}
+							</div>
+							<div class="d-flex flex-wrap gap-2 mt-2">
+								<button type="button" class="btn btn-outline-primary btn-sm" id="videoAddYoutube">+ Add YouTube link</button>
+								<button type="button" class="btn btn-outline-primary btn-sm" id="videoAddMedia" data-bs-toggle="modal" data-bs-target="#videoMediaModal">+ Add video from media library</button>
+							</div>
+							<div class="form-text">Use the arrows to reorder. A YouTube link can be a playlist page (youtube.com/playlist?list=...), a single video or Short, or a channel link of the form youtube.com/channel/UC.... Tick "Shorts" for Shorts. The number box limits how many videos are taken from that link (0 = all), so one long playlist does not fill the whole carousel. Playlists and channels must be public and refresh about every 30 minutes. Remove a row, or leave a YouTube row empty, to drop it.</div>
 						</div>
 					</div>
 				</div>
 			</div>
+			<div class="modal fade" id="videoMediaModal" tabindex="-1" aria-labelledby="videoMediaTitle" aria-hidden="true">
+				<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+					<div class="modal-header"><h5 class="modal-title" id="videoMediaTitle">Choose a video from the media library</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+					<div class="modal-body">
+						<input id="videoMediaSearch" type="search" class="form-control mb-3" placeholder="Search by caption, tag or file name" />
+						<div id="videoMediaResults" class="row g-2" data-url="@Url.Action("Picker", "MediaLibrary", new { area = "Admin" })"></div>
+						<p class="text-muted small mt-3 mb-0">Upload new videos under Media Library first, then pick them here.</p>
+					</div>
+				</div></div>
+			</div>
+			<script>
+			(function () {
+				var list = document.getElementById('videoSources');
+				if (!list) return;
+				var max = @BolNews.Domain.Entities.VideoCarouselSettings.MaxSources;
+				function reindex() {
+					list.querySelectorAll('.video-source').forEach(function (row, i) {
+						row.querySelectorAll('[name]').forEach(function (el) { el.name = el.name.replace(/Video\.Sources\[\d+\]/, 'Video.Sources[' + i + ']'); });
+					});
+					var full = list.querySelectorAll('.video-source').length >= max;
+					document.getElementById('videoAddYoutube').disabled = full;
+					document.getElementById('videoAddMedia').disabled = full;
+				}
+				list.addEventListener('click', function (e) {
+					var btn = e.target.closest('[data-vs]'); if (!btn) return;
+					var row = btn.closest('.video-source'), act = btn.getAttribute('data-vs');
+					if (act === 'remove') row.remove();
+					else if (act === 'up' && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
+					else if (act === 'down' && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
+					reindex();
+				});
+				var buttons = '<button type="button" class="btn btn-outline-secondary" data-vs="up" title="Move up" aria-label="Move up">&#9650;</button><button type="button" class="btn btn-outline-secondary" data-vs="down" title="Move down" aria-label="Move down">&#9660;</button><button type="button" class="btn btn-outline-danger" data-vs="remove" title="Remove" aria-label="Remove">&times;</button>';
+				document.getElementById('videoAddYoutube').addEventListener('click', function () {
+					var row = document.createElement('div'); row.className = 'input-group video-source'; row.setAttribute('data-kind', 'youtube');
+					row.innerHTML = '<span class="input-group-text">YouTube</span><input name="Video.Sources[0].Url" class="form-control" placeholder="Playlist, video, Short or channel link" /><span class="input-group-text"><label class="mb-0"><input class="form-check-input mt-0 me-1" type="checkbox" name="Video.Sources[0].IsShort" value="true" /><input type="hidden" name="Video.Sources[0].IsShort" value="false" />Shorts</label></span><input name="Video.Sources[0].Limit" type="number" min="0" max="20" value="0" class="form-control" style="max-width:5.5rem" title="Most videos to take from this link (0 = all)" aria-label="Most videos from this link" />' + buttons;
+					list.appendChild(row); reindex(); row.querySelector('input').focus();
+				});
+				// Media library picker
+				var results = document.getElementById('videoMediaResults'), search = document.getElementById('videoMediaSearch'), timer = null;
+				function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+				function titleOf(m) { return (m.caption || m.altText || (m.originalFileName || '').replace(/\.[^.]+$/, '') || ('Video #' + m.id)).trim(); }
+				function load() {
+					var url = results.getAttribute('data-url') + '?type=3&query=' + encodeURIComponent(search.value || '');
+					results.innerHTML = '<div class="col-12 text-muted">Loading&hellip;</div>';
+					fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } }).then(function (r) { return r.json(); }).then(function (items) {
+						if (!items.length) { results.innerHTML = '<div class="col-12 text-muted">No videos found.</div>'; return; }
+						results.innerHTML = items.map(function (m) {
+							return '<div class="col-6 col-md-4"><button type="button" class="btn btn-light border w-100 text-start p-2" data-pick="' + m.id + '" data-title="' + esc(titleOf(m)) + '">' +
+								(m.thumbnailUrl ? '<img src="' + esc(m.thumbnailUrl) + '" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:.25rem">' : '<div class="bg-dark text-white d-flex align-items-center justify-content-center" style="aspect-ratio:16/9;border-radius:.25rem">No thumbnail</div>') +
+								'<div class="small mt-1">' + esc(titleOf(m)) + '</div></button></div>';
+						}).join('');
+					}).catch(function () { results.innerHTML = '<div class="col-12 text-danger">The media library could not be loaded.</div>'; });
+				}
+				document.getElementById('videoMediaModal').addEventListener('shown.bs.modal', load);
+				search.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+				search.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(load, 300); });
+				results.addEventListener('click', function (e) {
+					var b = e.target.closest('[data-pick]'); if (!b) return;
+					var id = b.getAttribute('data-pick'), title = b.getAttribute('data-title');
+					var row = document.createElement('div'); row.className = 'input-group video-source'; row.setAttribute('data-kind', 'media');
+					row.innerHTML = '<span class="input-group-text">Media library</span><input type="hidden" name="Video.Sources[0].MediaAssetId" value="' + esc(id) + '" /><input type="hidden" name="Video.Sources[0].Label" value="' + esc(title) + '" /><input class="form-control video-source-label" value="' + esc(title) + '" readonly tabindex="-1" />' + buttons;
+					list.appendChild(row); reindex();
+					var modal = bootstrap.Modal.getInstance(document.getElementById('videoMediaModal')); if (modal) modal.hide();
+				});
+				reindex();
+			})();
+			</script>
 			<div class="tab-pane fade" id="pane-seo" role="tabpanel" aria-labelledby="tab-seo" tabindex="0">
 				<div class="card mb-4 shadow-sm">
 					<div class="card-header fw-semibold">Search and advertising integration</div><div class="card-body row g-3">
