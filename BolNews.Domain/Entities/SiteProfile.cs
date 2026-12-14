@@ -95,7 +95,9 @@ public class SiteProfile
     public VideoCarouselSettings Video
     {
         get => _video ??= VideoCarouselSettings.FromJson(VideoSettingsJson);
-        set => _video = VideoCarouselSettings.Normalize(value);
+        // Not normalised here: cleaning the list during model binding drops posted rows and leaves the form flagged invalid.
+        // Normalize() is applied explicitly on save and preview.
+        set => _video = value ?? new VideoCarouselSettings();
     }
     public string? AdScriptUrl { get; set; }
     public string? WhatsAppUrl { get; set; }
