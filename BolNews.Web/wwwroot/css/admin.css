@@ -124,3 +124,6 @@ table.dataTable thead .sorting_desc:before, table.dataTable thead .sorting_desc:
 .form-range::-webkit-slider-thumb { background-color: var(--bn-brand-primary); }
 .progress-bar { background-color: var(--bn-brand-primary); }
 .list-group-item.active { background-color: var(--bn-brand-primary); border-color: var(--bn-brand-primary); color: var(--bn-on-primary, #fff); }
+
+/* An empty validation summary must not render as a blank alert box. */
+.validation-summary-valid { display: none; }
