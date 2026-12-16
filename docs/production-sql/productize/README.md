@@ -29,4 +29,6 @@ The combined SQL bundle targets a database whose `__EFMigrationsHistory` include
 
 Apply `Combined_Upgrade.sql` once, or apply the matching individual upgrade scripts in order. If some migrations are already applied, compare `__EFMigrationsHistory` with the bundle and apply only the missing steps; do not rerun DDL blindly. `Combined_Rollback.sql` removes the corresponding tables and columns and can discard publisher-edited settings. Prefer restoring the pre-upgrade backup to recover data.
 
+Production databases that already ran `20261210000000_AddUrlRedirects` (the URL Redirects feature) need nothing extra: the bundle never touches that table, and its migrations are independent of it. Do not run `Combined_Upgrade.sql` twice, and apply it before deploying the new build.
+
 For local development, EF Core `Update-Database` applies migrations represented by the checked-out branch. The production SQL bundle must match the branch and migration baseline of the target database.

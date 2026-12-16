@@ -49,6 +49,7 @@ builder.Services.AddControllersWithViews(options =>
 builder.Services.AddScoped<BolNews.Web.Filters.AdminTwoFactorEnrollmentFilter>();
 builder.Services.AddScoped<UiText>();
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<UrlRedirectCache>();
 builder.Services.AddSingleton<BolNews.Web.Services.ShowCarouselService>();
 builder.Services.AddSession(options =>
 {
@@ -113,6 +114,62 @@ builder.Services.AddScoped<IWordPressArticleImportService, WordPressArticleImpor
 
 
 builder.Services.AddScoped<IFuelPriceService, FuelPriceService>();
+
+// Run an administrative password reset without starting the web server:
+// dotnet BolNews.Web.dll --reset-password user@example.com
+if (args.Length > 0 && string.Equals(args[0], "--reset-password", StringComparison.Ordinal))
+{
+    if (args.Length != 2 || string.IsNullOrWhiteSpace(args[1]))
+    {
+        Console.Error.WriteLine("Usage: dotnet BolNews.Web.dll --reset-password <email>");
+        Environment.ExitCode = 2;
+        return;
+    }
+
+    var email = args[1].Trim();
+    using var cliProvider = builder.Services.BuildServiceProvider();
+    await using var cliScope = cliProvider.CreateAsyncScope();
+    var userManager = cliScope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+    var user = await userManager.FindByEmailAsync(email);
+
+    if (user is null)
+    {
+        Console.Error.WriteLine($"No user found for email: {email}");
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    Console.WriteLine($"Reset password for {user.Email}? Type YES to continue:");
+    if (!string.Equals(Console.ReadLine(), "YES", StringComparison.Ordinal))
+    {
+        Console.WriteLine("Cancelled.");
+        return;
+    }
+
+    var newPassword = ReadPassword("New password: ");
+    var confirmation = ReadPassword("Confirm new password: ");
+    if (!string.Equals(newPassword, confirmation, StringComparison.Ordinal))
+    {
+        Console.Error.WriteLine("Passwords do not match.");
+        Environment.ExitCode = 2;
+        return;
+    }
+
+    var resetToken = await userManager.GeneratePasswordResetTokenAsync(user);
+    var result = await userManager.ResetPasswordAsync(user, resetToken, newPassword);
+    if (!result.Succeeded)
+    {
+        Console.Error.WriteLine("Password reset failed:");
+        foreach (var error in result.Errors)
+            Console.Error.WriteLine($"- {error.Description}");
+
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    Console.WriteLine("Password reset successfully.");
+    return;
+}
 
 builder.Services.Configure<EmailOptions>(
     builder.Configuration.GetSection("Email"));
@@ -183,6 +240,7 @@ app.UseStaticFiles(new StaticFileOptions
 });
 
 app.UseRouting();
+app.UseMiddleware<UrlRedirectMiddleware>();
 // Public pages follow the site language (en / ur): sets the request culture so dates, relative times and
 // UiText labels render in Urdu. The admin area always stays English / left-to-right.
 app.Use(async (context, next) =>
@@ -211,3 +269,29 @@ app.MapAppRoutes();
 app.MapControllers();
 
 app.Run();
+
+static string ReadPassword(string prompt)
+{
+    Console.Write(prompt);
+    var password = new System.Text.StringBuilder();
+
+    while (true)
+    {
+        var key = Console.ReadKey(intercept: true);
+        if (key.Key == ConsoleKey.Enter)
+        {
+            Console.WriteLine();
+            return password.ToString();
+        }
+
+        if (key.Key == ConsoleKey.Backspace)
+        {
+            if (password.Length > 0)
+                password.Length--;
+            continue;
+        }
+
+        if (!char.IsControl(key.KeyChar))
+            password.Append(key.KeyChar);
+    }
+}

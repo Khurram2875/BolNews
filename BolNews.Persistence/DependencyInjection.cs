@@ -23,8 +23,6 @@ namespace BolNews.Persistence
             this IServiceCollection services,
             IConfiguration configuration)
         {
-            //var connectionString = "Server=10.3.12.210;Port=3306;User ID=UrduTestUser;Password=UrduTestUser_Bol12345;Database=BolNewsUrdu;SSL Mode=Preferred;Allow User Variables=True;Connection Timeout=15;Default Command Timeout=60";
-            //var connectionString = "Server=10.3.12.210;Port=3306;Database=my_news;User ID=bolnews_vs;Password=REPLACE_WITH_A_NEW_UNIQUE_PASSWORD;SSL Mode=Preferred;Allow User Variables=true; Connection Timeout=30; Default Command Timeout=60;";
 
             ////Get the connection string from configuration
             var connectionString = configuration.GetConnectionString("DefaultConnection");
