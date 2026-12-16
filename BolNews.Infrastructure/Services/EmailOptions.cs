@@ -18,9 +18,12 @@ namespace BolNews.Infrastructure.Services
 
         public string FromEmail { get; set; } = string.Empty;
 
-        public string FromName { get; set; } = "BOL News";
+        public string FromName { get; set; } = "Newsroom";
 
         public bool EnableSsl { get; set; } = true;
+
+        /// <summary>Explicit SMTP transport security; null preserves the legacy EnableSsl behavior.</summary>
+        public BolNews.Domain.Entities.SmtpSecurityMode? SecurityMode { get; set; }
 
         public string PublicBaseUrl { get; set; } = string.Empty;
     }

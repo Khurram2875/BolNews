@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using BolNews.Application.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,15 +14,18 @@ namespace BolNews.Infrastructure.Services.WordPressMigration
         private readonly WordPressMediaOptions _options;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly ILogger<WordPressMediaSource> _logger;
+        private readonly IWordPressRestSettingsProvider _settingsProvider;
 
         public WordPressMediaSource(
             IOptions<WordPressMediaOptions> options,
             IHttpClientFactory httpClientFactory,
-            ILogger<WordPressMediaSource> logger)
+            ILogger<WordPressMediaSource> logger,
+            IWordPressRestSettingsProvider settingsProvider)
         {
             _options = options.Value;
             _httpClientFactory = httpClientFactory;
             _logger = logger;
+            _settingsProvider = settingsProvider;
         }
 
         public async Task<Stream> OpenAsync(
@@ -33,9 +37,14 @@ namespace BolNews.Infrastructure.Services.WordPressMigration
                     "Image URL/path is required.",
                     nameof(imageUrl));
 
+            var connection = await _settingsProvider.GetAsync(cancellationToken);
+
             if (!string.IsNullOrWhiteSpace(_options.LocalRoot))
             {
                 var localPath = ResolveLocalPath(imageUrl);
+                if (localPath == null && Uri.TryCreate(connection.BaseUrl, UriKind.Absolute, out var baseUri) &&
+                    Uri.TryCreate(baseUri, imageUrl, out var resolvedLocalUri))
+                    localPath = ResolveLocalPath(resolvedLocalUri.ToString());
 
                 if (localPath != null && File.Exists(localPath))
                 {
@@ -59,7 +68,7 @@ namespace BolNews.Infrastructure.Services.WordPressMigration
                     _options.LocalRoot);
             }
 
-            if (!_options.AllowRemoteFallback)
+            if (!connection.DownloadRemoteMedia)
             {
                 throw new FileNotFoundException(
                     $"WordPress media file was not found locally and " +
@@ -73,8 +82,19 @@ namespace BolNews.Infrastructure.Services.WordPressMigration
             var client =
                 _httpClientFactory.CreateClient("WordPressMedia");
 
+            var remoteUrl = imageUrl;
+            if (!Uri.TryCreate(remoteUrl, UriKind.Absolute, out var remoteUri))
+            {
+                if (!Uri.TryCreate(connection.BaseUrl, UriKind.Absolute, out var sourceUri) ||
+                    !Uri.TryCreate(sourceUri, remoteUrl, out remoteUri))
+                    throw new InvalidOperationException($"WordPress media URL is not absolute and cannot be resolved: {imageUrl}");
+                remoteUrl = remoteUri.ToString();
+            }
+            if (remoteUri.Scheme is not ("http" or "https"))
+                throw new InvalidOperationException("Only HTTP and HTTPS WordPress media URLs are supported.");
+
             var response = await client.GetAsync(
-                imageUrl,
+                remoteUrl,
                 HttpCompletionOption.ResponseHeadersRead,
                 cancellationToken);
 

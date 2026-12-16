@@ -448,7 +448,7 @@ namespace BolNews.Persistence.Repositories
 
         public async Task<List<Article>> GetActiveWorkflowArticlesAsync()
             => await _context.Articles.Include(a => a.Author).ThenInclude(a => a.User).Include(a => a.Category).Include(a => a.Reporter)
-                .Where(a => a.WorkflowStatus == ArticleWorkflowStatus.Submitted || a.WorkflowStatus == ArticleWorkflowStatus.UnderReview || a.WorkflowStatus == ArticleWorkflowStatus.FactCheckPending || a.WorkflowStatus == ArticleWorkflowStatus.Approved)
+                .Where(a => a.WorkflowStatus == ArticleWorkflowStatus.Submitted || a.WorkflowStatus == ArticleWorkflowStatus.UnderReview || a.WorkflowStatus == ArticleWorkflowStatus.FactCheckPending || a.WorkflowStatus == ArticleWorkflowStatus.Approved || a.WorkflowStatus == ArticleWorkflowStatus.EditorApprovalPending)
                 .ToListAsync();
 
         public async Task SaveChangesAsync() => await _context.SaveChangesAsync();

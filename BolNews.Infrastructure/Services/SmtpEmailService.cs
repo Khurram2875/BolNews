@@ -1,12 +1,10 @@
 ﻿using BolNews.Application.Interfaces;
 using Microsoft.Extensions.Options;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net;
-using System.Net.Mail;
-using System.Text;
-using System.Threading.Tasks;
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using MimeKit;
+using BolNews.Domain.Entities;
 
 namespace BolNews.Infrastructure.Services
 {
@@ -37,32 +35,32 @@ namespace BolNews.Infrastructure.Services
                     "Email sender address is not configured.");
             }
 
-            using var message = new MailMessage
+            var message = new MimeMessage();
+            message.From.Add(new MailboxAddress(_options.FromName ?? string.Empty, _options.FromEmail));
+            message.To.Add(MailboxAddress.Parse(toEmail));
+            message.Subject = subject;
+            message.Body = new BodyBuilder
             {
-                From = new MailAddress(
-                    _options.FromEmail,
-                    _options.FromName),
+                HtmlBody = htmlBody,
+                TextBody = System.Text.RegularExpressions.Regex.Replace(htmlBody, "<[^>]*>", " ")
+            }.ToMessageBody();
 
-                Subject = subject,
-                Body = htmlBody,
-                IsBodyHtml = true
+            var security = _options.SecurityMode ?? (_options.EnableSsl ? SmtpSecurityMode.StartTls : SmtpSecurityMode.None);
+            var socketOptions = security switch
+            {
+                SmtpSecurityMode.None => SecureSocketOptions.None,
+                SmtpSecurityMode.StartTls => SecureSocketOptions.StartTls,
+                SmtpSecurityMode.StartTlsWhenAvailable => SecureSocketOptions.StartTlsWhenAvailable,
+                SmtpSecurityMode.SslOnConnect => SecureSocketOptions.SslOnConnect,
+                _ => throw new InvalidOperationException("Unsupported SMTP security mode.")
             };
 
-            message.To.Add(toEmail);
-
-            using var client = new SmtpClient(
-                _options.SmtpHost,
-                _options.SmtpPort)
-            {
-                EnableSsl = _options.EnableSsl,
-                DeliveryMethod = SmtpDeliveryMethod.Network,
-                UseDefaultCredentials = false,
-                Credentials = new NetworkCredential(
-                    _options.SmtpUsername,
-                    _options.SmtpPassword)
-            };
-
-            await client.SendMailAsync(message);
+            using var client = new SmtpClient();
+            await client.ConnectAsync(_options.SmtpHost, _options.SmtpPort, socketOptions);
+            if (!string.IsNullOrWhiteSpace(_options.SmtpUsername))
+                await client.AuthenticateAsync(_options.SmtpUsername, _options.SmtpPassword);
+            await client.SendAsync(message);
+            await client.DisconnectAsync(true);
         }
     }
 }

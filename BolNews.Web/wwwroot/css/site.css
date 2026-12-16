@@ -1,5 +1,4 @@
-﻿/* ============================================================
-   BOLNEWS — SITE.CSS
+/* =====================================================   BOLNEWS — SITE.CSS
    Theme system using CSS custom properties
    4 themes: default | dark | editorial | bold
    ============================================================ */
@@ -12,13 +11,13 @@
     --bn-text-primary: #111111;
     --bn-text-body: #2d2d2d;
     --bn-text-muted: #767676;
-    --bn-accent: #c0392b;
-    --bn-accent-hover: #a93226;
+    --bn-accent: var(--bn-brand-primary, #c0392b);
+    --bn-accent-hover: color-mix(in srgb, var(--bn-brand-primary, #a93226) 86%, black);
     --bn-nav-bg: #111111;
     --bn-nav-text: rgba(255,255,255,0.78);
     --bn-nav-text-hover: #ffffff;
-    --bn-nav-active: #c0392b;
-    --bn-ticker-bg: #c0392b;
+    --bn-nav-active: var(--bn-brand-primary, #c0392b);
+    --bn-ticker-bg: var(--bn-brand-primary, #c0392b);
     --bn-ticker-text: #ffffff;
     --bn-hero-overlay: linear-gradient(to top, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.28) 55%, transparent 100%);
     --bn-shadow: 0 1px 3px rgba(0,0,0,0.07), 0 4px 12px rgba(0,0,0,0.05);
@@ -111,9 +110,8 @@ html {
 }
 
 body {
-    font-family: var(--bn-font-body);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
-    /*background-color: var(--bn-bg);*/
+    font-family: var(--bn-font-family, var(--bn-font-body));
+    background-color: var(--bn-bg);
     color: var(--bn-text-primary);
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
@@ -1573,6 +1571,13 @@ body.nav-fixed {
         padding: 0;
     }
 
+    #editor .ql-editor h1,
+    #editor .ql-editor h2,
+    #editor .ql-editor h3 {
+        margin: 0;
+        padding: 0;
+    }
+
     #editor .ql-editor img {
         max-width: 100%;
         height: auto !important;
@@ -2160,12 +2165,12 @@ body.nav-fixed {
 }
 
 .bn-main {
-    background: #fff;
+    background: var(--bn-surface);
 }
 
 .bn-header {
-    background: #fff;
-    border-bottom: 1px solid #cfcfcf;
+    background: var(--bn-surface);
+    border-bottom: 1px solid var(--bn-border);
 }
 
 .bn-brand {
@@ -2195,14 +2200,14 @@ body.nav-fixed {
 }
 
 .bn-watch-live {
-    color: #d71920;
+    color: var(--bn-brand-accent, var(--bn-accent, #d71920));
     font-size: 14px;
     font-weight: 600;
     text-decoration: none;
 }
 
 .bn-watch-live:hover {
-    color: #a90000;
+    color: var(--bn-brand-accent-hover, var(--bn-accent-hover, #a90000));
 }
 
 .bn-header__breaking {
@@ -3159,9 +3164,9 @@ body.nav-fixed {
 
 .bn-footer {
     margin-top: 18px;
-    border-top: 3px solid #d71920;
-    background: #fff;
-    color: #111;
+    border-top: 3px solid var(--bn-accent);
+    background: var(--bn-surface);
+    color: var(--bn-text-primary);
     font-family: "Poppins", Arial, sans-serif;
 }
 
@@ -3207,7 +3212,7 @@ body.nav-fixed {
 }
 
 .bn-footer__links a:hover {
-    color: #d71920;
+    color: var(--bn-brand-accent, var(--bn-accent, #d71920));
 }
 
 .bn-footer__social {
@@ -3215,7 +3220,7 @@ body.nav-fixed {
     justify-content: center;
     gap: 10px;
     padding: 20px 16px;
-    border-top: 2px solid #d71920;
+    border-top: 2px solid var(--bn-brand-accent, var(--bn-accent, #d71920));
 }
 
     .bn-footer__social a {
@@ -3224,7 +3229,7 @@ body.nav-fixed {
         justify-content: center;
         width: 36px;
         height: 36px;
-        background-color: #C4161C; /* Matching red background */
+        background-color: var(--bn-brand-accent, var(--bn-accent, #C4161C));
         color: #FFFFFF; /* White icon color */
         border-radius: 4px; /* Smooth rounded corners */
         font-size: 18px; /* Icon size */
@@ -3238,7 +3243,7 @@ body.nav-fixed {
 
 .bn-footer__copyright {
     padding: 12px 16px;
-    background: #d71920;
+    background: var(--bn-brand-accent, var(--bn-accent, #d71920));
     color: #fff;
     font-size: 14px;
     font-weight: 600;
@@ -3298,7 +3303,7 @@ body,
 .breaking-news-bar,
 .bn-home-shell,
 .bn-category-section {
-    font-family: "Poppins", Arial, sans-serif;
+    font-family: var(--bn-font-family, var(--bn-font-body));
 }
 
 .bn-container,
@@ -3367,6 +3372,23 @@ body,
 
 .bn-home-hero--three {
     grid-template-columns: 292px minmax(0, 1fr) 292px;
+}
+/* Grid items may shrink below their content width, so a wide card can no longer spill over the next column. */
+.bn-home-hero--three > * { min-width: 0; }
+
+/* Home layout settings: custom column order and/or a rail switched off. Column widths come from inline CSS variables. */
+@media (min-width: 992px) {
+    .bn-home-hero--three.bn-home-hero--custom { grid-template-columns: var(--bn-hero-cols); }
+    .bn-home-hero--custom > .bn-story-rail,
+    .bn-home-hero--custom > .bn-story-rail:first-child,
+    .bn-home-hero--custom > .bn-story-rail:last-child { border-left: 0; border-right: 0; padding-left: 20px; padding-right: 20px; }
+    .bn-home-hero--custom > .bn-story-rail:first-child { padding-left: 0; }
+    .bn-home-hero--custom > .bn-story-rail:last-child { padding-right: 0; }
+    .bn-home-hero--custom > * + * { border-left: 1px solid #e0e0e0; }
+}
+
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    .bn-home-hero--three.bn-home-hero--custom { grid-template-columns: var(--bn-hero-cols-md); }
 }
 
 .bn-top-stories-panel {
@@ -3822,12 +3844,16 @@ body,
     padding: 0;
 }
 
+    .bn-article-body h1 {
+        margin: 0;
+    }
+
     .bn-article-body h2 {
         font-family: var(--bn-font-display);
         font-size: 22px;
         font-weight: 700;
         color: var(--bn-text-primary);
-        margin: 1em 0 0.4em;
+        margin: 1em 0 0;
     }
 
     .bn-article-body h3 {
@@ -3835,7 +3861,7 @@ body,
         font-size: 18px;
         font-weight: 700;
         color: var(--bn-text-primary);
-        margin: 0.8em 0 0.3em;
+        margin: 0.8em 0 0;
     }
 
     .bn-article-body img {
@@ -4265,6 +4291,88 @@ body,
         margin-top: 12px;
     }
 }
+
+/* Publisher-selected theme and font overrides. Keep the theme configured in
+   Publisher Settings authoritative over built-in BOL styling. */
+html[data-theme] body,
+html[data-theme] .bn-main,
+html[data-theme] .bn-header,
+html[data-theme] .bn-footer {
+    background-color: var(--bn-bg);
+    color: var(--bn-text-primary);
+}
+
+html[data-theme] .bn-header,
+html[data-theme] .bn-main,
+html[data-theme] .bn-footer {
+    background-color: var(--bn-surface);
+}
+
+html[data-theme] body *:not(i):not(svg):not(code):not(pre):not([class*="fa-"]):not([class*="bi-"]) {
+    font-family: var(--bn-font-family, var(--bn-font-body)) !important;
+}
+
+html[data-theme] #sticky-navbar.bn-nav {
+    background-color: var(--bn-nav-bg) !important;
+    border-color: var(--bn-border) !important;
+}
+
+html[data-theme] .bn-menu-link {
+    color: var(--bn-nav-text) !important;
+}
+
+html[data-theme] .bn-menu-link.active,
+html[data-theme] .bn-menu-link:hover {
+    background-color: var(--bn-nav-active) !important;
+    color: var(--bn-nav-text-hover) !important;
+}
+
+html[data-theme] .breaking-news-bar .badge,
+html[data-theme] .bn-footer__social a {
+    background-color: var(--bn-ticker-bg) !important;
+}
+
+html[data-theme] .bn-brand-date,
+html[data-theme] .bn-footer__links a {
+    color: var(--bn-text-primary) !important;
+}
+
+html[data-theme] .bn-footer__copyright {
+    background-color: var(--bn-brand-accent, var(--bn-accent, #d71920)) !important;
+    color: var(--bn-ticker-text, #fff) !important;
+}
+
+html[data-theme="dark"] .bn-card,
+html[data-theme="dark"] .bn-rec-card,
+html[data-theme="dark"] .bn-popular-card,
+html[data-theme="dark"] .bn-story-rail,
+html[data-theme="dark"] .bn-top-stories-panel,
+html[data-theme="dark"] .bn-category-section,
+html[data-theme="dark"] .bn-footer__social {
+    background-color: var(--bn-surface);
+    color: var(--bn-text-primary);
+    border-color: var(--bn-border);
+}
+
+html[data-theme="dark"] .bn-main .bg-white,
+html[data-theme="dark"] .bn-main .bg-light,
+html[data-theme="dark"] .bn-main .card,
+html[data-theme="dark"] .bn-main .bn-story-card,
+html[data-theme="dark"] .bn-main .bn-news-card {
+    background-color: var(--bn-surface) !important;
+    color: var(--bn-text-primary) !important;
+    border-color: var(--bn-border) !important;
+}
+
+html[data-theme="dark"] .bn-main .text-dark,
+html[data-theme="dark"] .bn-main .text-black {
+    color: var(--bn-text-primary) !important;
+}
+
+html[data-theme="dark"] .bn-main .text-muted {
+    color: var(--bn-text-muted) !important;
+}
+
 /*.bn-live-events { border: 1px solid #ddd; border-radius: .5rem; padding: 1rem; }
 .bn-live-event-card { flex: 0 0 250px; color: inherit; text-decoration: none; border: 1px solid #ddd; border-radius: .4rem; overflow: hidden; background: #fff; }
 .bn-live-event-card__image { height: 132px; position: relative; }
@@ -5289,4 +5397,10 @@ body,
     .bn-poll__submit {
         transition: none;
     }
+}
+
+/* Read-aloud: sentence being spoken (CSS Custom Highlight API; ignored by browsers without it). */
+::highlight(bn-tts) {
+    background-color: var(--bn-tts-highlight, rgba(255, 200, 0, 0.35));
+    color: inherit;
 }

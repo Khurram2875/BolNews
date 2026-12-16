@@ -4,7 +4,7 @@
         string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase) ? "active" : "";
     var adminMenuId = "admin-menu-" + Guid.NewGuid().ToString("N");
     var toolsMenuId = "tools-menu-" + Guid.NewGuid().ToString("N");
-    var adminOpen = new[] { "Dashboard", "User", "ShowCarousel", "Categories", "Author", "InternalLinks", "UrlRedirects" }
+    var adminOpen = new[] { "Dashboard", "User", "ShowCarousel", "Categories", "Author", "InternalLinks", "SiteSettings", "AdPlacements", "UrlRedirects" }
         .Contains(currentController, StringComparer.OrdinalIgnoreCase);
     var toolsOpen = new[] { "Articles", "MediaLibrary", "BreakingNews", "FuelPrices", "LiveEvents", "Polls", "EditorialPlacements", "Reporters" }
         .Contains(currentController, StringComparer.OrdinalIgnoreCase);
@@ -33,6 +33,14 @@
     <li class="nav-item">
         <div class="collapse @(adminOpen ? "show" : "")" id="@adminMenuId">
             <ul class="nav flex-column">
+    @if (User.IsInRole("Author"))
+    {
+        <li class="nav-item">
+            <a class="nav-link" asp-area="" asp-controller="Author" asp-action="Profile">
+                <i class="bi bi-person-circle me-2"></i> My Author Profile
+            </a>
+        </li>
+    }
                 <li class="nav-item">
                     <a class="nav-link @IsActive("Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
                         <i class="bi bi-speedometer2 me-2"></i> Dashboard
@@ -45,6 +53,16 @@
                 </li>
                 @if (User.IsInRole("Admin"))
                 {
+                    <li class="nav-item">
+                        <a class="nav-link @IsActive("SiteSettings")" asp-area="Admin" asp-controller="SiteSettings" asp-action="Index">
+                            <i class="bi bi-palette me-2"></i> Publisher Settings
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link @IsActive("AdPlacements")" asp-area="Admin" asp-controller="AdPlacements" asp-action="Index">
+                            <i class="bi bi-badge-ad me-2"></i> Ad Placements
+                        </a>
+                    </li>
                     <li class="nav-item">
                         <a class="nav-link @IsActive("UrlRedirects")" asp-area="Admin" asp-controller="UrlRedirects" asp-action="Index">
                             <i class="bi bi-arrow-left-right me-2"></i> URL Redirects

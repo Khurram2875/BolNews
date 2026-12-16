@@ -995,6 +995,7 @@ namespace BolNews.Web.Areas.Admin.Controllers
         }
         //Generate MetaTitle and Meta Description through Gemini
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [Route("admin/articles/generatemetadata")]
         public async Task<IActionResult> GenerateMetadata([FromBody] MetadataRequestDto request)
         {
@@ -1003,9 +1004,11 @@ namespace BolNews.Web.Areas.Admin.Controllers
                 return BadRequest("Invalid data provided.");
             }
 
-            // Call your Gemini/AI Service here using request.Title, request.Summary, request.Category
-            // Example:
-            // var aiResult = await _geminiService.GenerateMetaTagsAsync(request.Title, request.Summary, request.Category);
+            // The Gemini key is optional: without it nothing is generated and the editor keeps what was typed.
+            if (!await _geminiService.IsConfiguredAsync())
+            {
+                return NoContent();
+            }
 
             // Await execution from the service wrapper
             var (metaTitle, metaDescription) = await _geminiService.GenerateMetadataAsync(
@@ -1032,6 +1035,14 @@ namespace BolNews.Web.Areas.Admin.Controllers
                 return BadRequest(new
                 {
                     message = "Article content is required."
+                });
+            }
+
+            if (!await _geminiService.IsConfiguredAsync(cancellationToken))
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+                {
+                    message = "Grammar check is not set up. Ask an administrator to add a Gemini API key in Publisher Settings."
                 });
             }
 

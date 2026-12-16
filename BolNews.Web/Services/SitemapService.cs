@@ -13,6 +13,7 @@ namespace BolNews.Web.Services
         private readonly IUrlService _urlService;
         private readonly ICacheService _cache;
         private readonly ITagService _tagService;
+        private readonly SiteProfileService _profiles;
 
         public SitemapService(
             IArticleService articleService,
@@ -20,8 +21,10 @@ namespace BolNews.Web.Services
             IUrlService urlService,
             ICacheService cache,
             IAuthorService authorService,
-            ITagService tagService)
+            ITagService tagService,
+            SiteProfileService profiles)
         {
+            _profiles = profiles;
             _articleService = articleService;
             _categoryService = categoryService;
             _urlService = urlService;
@@ -130,12 +133,13 @@ namespace BolNews.Web.Services
                     var fromDate = DateTime.UtcNow.AddHours(-48);
                     var articles = await _articleService.GetLatestPublishedAsync(fromDate, 1000);
 
+                    var publicationName = (await _profiles.GetAsync()).SiteName;
                     var urls = articles.Select(a =>
                         new XElement(ns + "url",
                             new XElement(ns + "loc", $"{baseUrl}/{a.Category.Slug}/{a.Slug}"),
                             new XElement(newsNs + "news",
                                 new XElement(newsNs + "publication",
-                                    new XElement(newsNs + "name", "Bol News"),
+                                    new XElement(newsNs + "name", publicationName),
                                     new XElement(newsNs + "language", "en")
                                 ),
                                 new XElement(newsNs + "publication_date",

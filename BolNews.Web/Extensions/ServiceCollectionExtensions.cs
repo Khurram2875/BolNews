@@ -32,6 +32,22 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICacheService, CacheService>();
         services.AddScoped<IAnalyticsService, AnalyticsService>();
         services.AddScoped<IAdService, AdService>();
+        services.AddScoped<SiteProfileService>();
+        services.AddHttpClient(BolNews.Web.Services.Video.YoutubeVideoService.HttpClientName, c =>
+        {
+            c.Timeout = TimeSpan.FromSeconds(8);
+            c.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; PublisherCms/1.0)");
+        });
+        services.AddSingleton<BolNews.Web.Services.Video.YoutubeVideoService>();
+        services.AddScoped<IEditorialWorkflowSettingsProvider, EditorialWorkflowSettingsProvider>();
+        services.AddHttpClient(BolNews.Web.Services.Tts.TtsHttp.ClientName, c => c.Timeout = TimeSpan.FromSeconds(120));
+        services.AddSingleton<BolNews.Web.Services.Tts.TtsKeyProtector>();
+        services.AddSingleton<BolNews.Web.Services.Tts.TtsUsageTracker>();
+        services.AddScoped<BolNews.Web.Services.Tts.ITtsProvider, BolNews.Web.Services.Tts.ElevenLabsTtsProvider>();
+        services.AddScoped<BolNews.Web.Services.Tts.ITtsProvider, BolNews.Web.Services.Tts.AzureTtsProvider>();
+        services.AddScoped<BolNews.Web.Services.Tts.ITtsProvider, BolNews.Web.Services.Tts.GoogleTtsProvider>();
+        services.AddScoped<BolNews.Web.Services.Tts.ArticleAudioService>();
+        services.AddScoped<AdPlacementService>();
         services.AddScoped<IArticleRevisionService, ArticleRevisionService>();
         services.AddScoped<IArticleDiffService, ArticleDiffService>();
         services.AddScoped<IWorkflowTransitionService, WorkflowTransitionService>();

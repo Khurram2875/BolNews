@@ -1,10 +1,12 @@
-﻿@using BolNews.Web.Areas.Admin.ViewModels
+@using BolNews.Web.Areas.Admin.ViewModels
 @using System.Text.Json
 @using BolNews.Web.SEO
+@inject BolNews.Web.Services.SiteProfileService SiteProfileService
 
 @model ArticleDetailsPageVM
 
 @{
+	var siteProfile = await SiteProfileService.GetAsync(Context.RequestAborted);
 	ViewData["EnableTimedRefresh"] = true;
 	ViewData["Title"] = Model.Article.MetaTitle ?? Model.Article.Title;
 	var articleUrl = $"{Model.BaseUrl}/{Model.Article.CategorySlug}/{Model.Article.Slug}";
@@ -25,7 +27,7 @@
                 padding:13px;
                 margin:0;">
 				<li class="breadcrumb-item">
-					<a href="/" style="color:#000000;text-decoration:none;">Home</a>
+					<a href="/" style="color:#000000;text-decoration:none;">@T["Home"]</a>
 				</li>
 				<li class="breadcrumb-item active" aria-current="page">
 					<a href="/category/@Model.Article.CategorySlug" style="color:#C4161C;text-decoration:none;">
@@ -45,7 +47,7 @@
 				<article itemscope itemtype="https://schema.org/NewsArticle">
 
 					<!-- Category tag + title -->
-					<div class="mb-3" style="border-top:3px double #00000087; padding-top:5px; padding-left:10px">
+					<div class="mb-3" style="border-top:3px double #00000087; padding-top:5px; padding-inline-start:10px">
 						@* <a href="/@Model.Article.CategorySlug" class="bn-tag d-inline-block mb-3">@Model.Article.CategoryName</a> *@
 						<h1 itemprop="headline" style="
 								font-family:var(--bn-font-body);
@@ -61,14 +63,7 @@
 					<!-- Summary / deck -->
 					@if (!string.IsNullOrEmpty(Model.Article.Summary))
 					{
-						<p style="
-								font-family:var(--bn-font-body);
-								font-size:15px;
-								font-weight:600;
-								color:#000000;
-								line-height:26px;
-								padding-left:10px;
-								margin-bottom:18px;">
+						<p class="bi-line">
 										@Model.Article.Summary
 						</p>
 					}
@@ -80,7 +75,7 @@
 							flex-wrap:wrap;
 							gap:16px;
 							padding:12px 0;
-							padding-left:10px;
+							padding-inline-start:10px;
 							margin-bottom:6px;
 							border-bottom:3px double #00000087;">
 
@@ -91,54 +86,63 @@
 
 						@if (Model.Article.PublishedAt.HasValue)
 						{
-							<span class="bn-article-meta-date" style="display:flex;align-items:center;gap:6px;font-family:var(--bn-font-body);font-size:14px;font-weight:500;line-height:26px;color:#000000; padding-left:20px;">
+							<span class="bn-article-meta-date" style="display:flex;align-items:center;gap:6px;font-family:var(--bn-font-body);font-size:14px;font-weight:500;line-height:26px;color:#000000; padding-inline-start:20px;">
 								<svg width="14" height="14" viewBox="0 0 448 512" fill="#C4161C"><path d="M148 288h-40c-6.6 0-12-5.4-12-12v-40c0-6.6 5.4-12 12-12h40c6.6 0 12 5.4 12 12v40c0 6.6-5.4 12-12 12zm108-12v-40c0-6.6-5.4-12-12-12h-40c-6.6 0-12 5.4-12 12v40c0 6.6 5.4 12 12 12h40c6.6 0 12-5.4 12-12zm96 0v-40c0-6.6-5.4-12-12-12h-40c-6.6 0-12 5.4-12 12v40c0 6.6 5.4 12 12 12h40c6.6 0 12-5.4 12-12zm96-160v352c0 26.5-21.5 48-48 48H48c-26.5 0-48-21.5-48-48V112c0-26.5 21.5-48 48-48h48V12c0-6.6 5.4-12 12-12h40c6.6 0 12 5.4 12 12v52h128V12c0-6.6 5.4-12 12-12h40c6.6 0 12 5.4 12 12v52h48c26.5 0 48 21.5 48 48zm-48 346V160H48v298c0 3.3 2.7 6 6 6h340c3.3 0 6-2.7 6-6z" /></svg>
 								@Model.Article.PublishedAt.Value.ToString("MMMM dd, yyyy")
 							</span>
 						}
 
-						<a class="bn-article-source-link" href="https://www.google.com/preferences/source?q=bolnews.com" target="_blank" style="display:flex;align-items:center;">
-							<img src="~/images/googlepreferred.webp" alt="Add Bol News as a trusted source" loading="lazy" style="height:30px;width:auto;padding-left:20px" />
+						<a class="bn-article-source-link" href="https://www.google.com/preferences/source?q=@Context.Request.Host.Host" target="_blank" rel="noopener" style="display:flex;align-items:center;">
+							<img src="~/images/googlepreferred.webp" alt="Add @siteProfile.SiteName as a trusted source" loading="lazy" style="height:30px;width:auto;padding-inline-start:20px" />
 						</a>
 						
-						<div class="bn-article-action-group" style="display:flex;align-items:center;gap:8px;margin-left:auto;">
+						<div class="bn-article-action-group" style="display:flex;align-items:center;gap:8px;margin-inline-start:auto;">
 							<button type="button" class="bn-article-bookmark-button" data-bookmark-button
 									data-article-id="@Model.Article.Id"
 									data-article-title="@Model.Article.Title"
 									data-article-url="/@Model.Article.CategorySlug/@Model.Article.Slug"
 									data-article-category="@Model.Article.CategoryName"
 									data-article-image="@(Model.Article.FeaturedImageThumb ?? Model.Article.FeaturedImageMedium ?? Model.Article.FeaturedImageLarge ?? "")"
-									aria-label="Save article" title="Save article" aria-pressed="false"
+									aria-label="@T["Save article"]" title="@T["Save article"]" aria-pressed="false"
 									style="display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--bn-surface-alt);color:var(--bn-text-body);border:1px solid var(--bn-border);cursor:pointer;">
 								<svg width="15" height="17" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 1.5h12v17l-6-4-6 4z" /></svg>
 							</button>
 							<button type="button" class="bn-article-audio-button" data-article-audio-button
-									aria-label="Listen to article" title="Listen to article" aria-pressed="false"
+									data-auto-scroll="@(siteProfile.Style.ReadAloudAutoScroll ? "true" : "false")"
+									@(siteProfile.Tts.IsConfigured ? Html.Raw($"data-audio-endpoint=\"/article-audio/{Model.Article.Id}\"") : Html.Raw(""))
+									data-msg-preparing="@T["Preparing audio…"]"
+									data-label-listen="@T["Listen to article"]" data-label-stop="@T["Stop reading article"]"
+									data-msg-reading="@T["Reading article aloud."]" data-msg-stopped="@T["Article audio stopped."]"
+									data-msg-unsupported="@T["Text to speech is not available in this browser."]"
+									data-msg-empty="@T["No article text is available to read."]"
+									data-msg-novoice="@T["No voice for this language is installed on this device."]"
+									aria-label="@T["Listen to article"]" title="@T["Listen to article"]" aria-pressed="false"
 									style="display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--bn-surface-alt);color:var(--bn-text-body);border:1px solid var(--bn-border);cursor:pointer;">
 								<svg data-audio-icon-play width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z" /></svg>
 								<svg data-audio-icon-stop width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden><path d="M6 6h12v12H6z" /></svg>
 							</button>
 							<span data-article-audio-status class="visually-hidden" aria-live="polite"></span>
+							<span data-article-audio-note role="status" hidden style="flex-basis:100%;font-size:12px;color:var(--bn-text-muted);"></span>
 							<a href="https://wa.me/?text=@Uri.EscapeDataString($"{Model.Article.Title} - {articleUrl}")"
-							   target="_blank" rel="noopener" aria-label="Share on WhatsApp"
+							   target="_blank" rel="noopener" aria-label="@T["Share on WhatsApp"]"
 							   style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#25d366;color:#fff;">
 								<svg width="0" height="0" viewBox="0 0 448 512" fill="currentColor"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6z" /></svg>
 								<svg width="18" height="18" viewBox="0 0 448 512" fill="currentColor"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z "></path></svg>
 							</a>
 							<a href="https://www.facebook.com/sharer/sharer.php?u=@Uri.EscapeDataString(articleUrl)"
-							   target="_blank" rel="noopener" aria-label="Share on Facebook"
+							   target="_blank" rel="noopener" aria-label="@T["Share on Facebook"]"
 							   style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#1877f2;color:#fff;">
 								<svg width="8" height="14" viewBox="0 0 264 512" fill="currentColor"><path d="M76.7 512V283H0v-91h76.7v-71.7C76.7 42.4 124.3 0 193.8 0c33.3 0 61.9 2.5 70.2 3.6V85h-48.2c-37.8 0-45.1 18-45.1 44.3V192H256l-11.2 91h-89.9v229H76.7z" /></svg>
 							</a>
 							<a href="https://twitter.com/intent/tweet?url=@Uri.EscapeDataString(articleUrl)&text=@Uri.EscapeDataString(Model.Article.Title)"
-							   target="_blank" rel="noopener" aria-label="Share on X"
+							   target="_blank" rel="noopener" aria-label="@T["Share on X"]"
 							   style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#000;color:#fff;">
 								<svg width="13" height="13" viewBox="0 0 512 512" fill="currentColor"><path d="M389.2 48h70.6L305.6 224.2 487 464H345L233.7 318.6 106.5 464H35.8L200.7 275.5 26.8 48H172.4L272.9 180.9 389.2 48zM364.4 421.8h39.1L151.1 88h-42L364.4 421.8z" /></svg>
 							</a>
 							<a href="https://www.instagram.com/"
 							   target="_blank" rel="noopener"
-							   aria-label="Copy link and open Instagram"
-							   title="Copy link and open Instagram"
+							   aria-label="@T["Copy link and open Instagram"]"
+							   title="@T["Copy link and open Instagram"]"
 							   data-share-url="@articleUrl"
 							   onclick="navigator.clipboard?.writeText(this.dataset.shareUrl);"
 							   style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045);color:#fff;">
@@ -185,15 +189,17 @@
 						</figure>
 					}
 
+					@await Component.InvokeAsync("CustomBlock", new { slot = "ArticleAbove" })
 					<!-- Article body -->
 					<div class="bn-article-body" itemprop="articleBody">
 						@Html.Raw(Model.Article.Content)
 					</div>
+					@await Component.InvokeAsync("CustomBlock", new { slot = "ArticleBelow" })
 
 					@if (Model.Article.ArticleTags.Any())
 					{
 						<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:28px;">
-							<span style="font-family:var(--bn-font-ui);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--bn-text-muted);">Tags</span>
+							<span style="font-family:var(--bn-font-ui);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--bn-text-muted);">@T["Tags"]</span>
 							@foreach (var tag in Model.Article.ArticleTags)
 							{
 								<a href="/tag/@tag.Slug"
@@ -213,13 +219,12 @@
 			
 			<aside class="col-lg-4">
 				<div style="position:sticky;top:70px;">
+					@await Component.InvokeAsync("CustomBlock", new { slot = "ArticleSidebar" })
 					<!-- Sidebar Ad — Top -->
-					<div class="bn-ad-slot mb-4">
-						<div id="Bolnews_Sidebar_Top_ATF" data-ad-slot="sidebar-top-atf"></div>
-					</div>
+					@await Component.InvokeAsync("AdZone", new { zone = "article.sidebar.top" })
 					<!-- Latest news widget -->
 					
-						<div class="bn-story-rail"><h2>Latest News</h2></div>
+						<div class="bn-story-rail"><h2>@T["Latest News"]</h2></div>
 						<div >
 							@await Component.InvokeAsync("LatestNews", new { count = 8 })
 						</div>
@@ -227,14 +232,12 @@
 
 					<!-- Trending widget -->
 					<div >
-						<div class="bn-story-rail"><h2>Trending</h2></div>
+						<div class="bn-story-rail"><h2>@T["Trending"]</h2></div>
 						@await Component.InvokeAsync("TrendingNews",
 						new { type = Context.Request.Query["type"].ToString() })
 					</div>
 					<!-- Sidebar Ad — Bottom -->
-					<div class="bn-ad-slot mt-4">
-						<div id="Bolnews_Sidebar_Bottom_BTF" data-ad-slot="sidebar-bottom-btf"></div>
-					</div>
+					@await Component.InvokeAsync("AdZone", new { zone = "article.sidebar.bottom" })
 					
 				</div>
 			</aside>
@@ -276,9 +279,10 @@
 <!-- ── SEO Schemas (preserved exactly) ───────────────────── -->
 <script type="application/ld+json">@Html.Raw(Model.ArticleSchemaJson)</script>
 <script type="application/ld+json">@Html.Raw(Model.BreadcrumbSchemaJson)</script>
+@await Component.InvokeAsync("AdZone", new { zone = "article.inline" })
 @section Scripts
 {
-	<script src="~/js/article-audio.js" asp-append-version="true"></script>
+	<script src="~/js/article-audio.min.js" asp-append-version="true"></script>
 	<script>
 		document.addEventListener('DOMContentLoaded', function () {
 
@@ -295,69 +299,32 @@
 							paragraph.querySelector('img, iframe, video, audio, blockquote, .quill-social-embed');
 					});
 
-				if (paragraphs.length < 2) return;
-
-				function makeAdSlot(id, isRepeater) {
-					const wrapper = document.createElement('div');
-					wrapper.className = 'bn-ad-slot bn-ad-slot-incontent';
-					wrapper.setAttribute('aria-label', 'Advertisement');
-
-					const inner = document.createElement('div');
-					if (isRepeater) {
-						inner.className = 'lazy';
-						inner.setAttribute('parent-unit', 'Bolnews_Incontent_Lazy');
-					} else {
-						inner.id = id;
-					}
-
-					wrapper.appendChild(inner);
-					return wrapper;
-				}
-
-				const insertions = [
-					{
-						key: 'after-second',
-						index: 1,
-						position: 'afterend',
-						id: 'Bolnews_Incontent_Lazy',
-						isRepeater: false
-					}
-				];
-
-				if (paragraphs.length >= 4) {
-					insertions.push({
-						key: 'before-last',
-						index: paragraphs.length - 1,
-						position: 'beforebegin',
-						id: null,
-						isRepeater: true
-					});
-				}
-
-				if (paragraphs.length >= 8) {
-					const middleIndex = Math.max(2, Math.floor(paragraphs.length / 2) - 1);
-					insertions.push({
-						key: 'middle',
-						index: Math.min(middleIndex, paragraphs.length - 3),
-						position: 'afterend',
-						id: null,
-						isRepeater: true
-					});
-				}
+				if (!paragraphs.length) return;
 
 				const usedPositions = new Set();
-				insertions
-					.filter(function (insertion) {
-						const key = insertion.position + ':' + insertion.index;
-						if (usedPositions.has(key)) return false;
-						usedPositions.add(key);
-						return insertion.index >= 0 && insertion.index < paragraphs.length;
-					})
-					.forEach(function (insertion) {
-						paragraphs[insertion.index].insertAdjacentElement(
-							insertion.position,
-							makeAdSlot(insertion.id, insertion.isRepeater));
-					});
+				document.querySelectorAll('template[data-ad-inline-placement]').forEach(function (template) {
+					const selector = template.dataset.targetSelector;
+					if (selector) {
+						try {
+							const target = document.querySelector(selector);
+							const position = template.dataset.targetPosition || 'beforeend';
+							if (target && ['beforebegin', 'afterbegin', 'beforeend', 'afterend'].includes(position)) {
+								const fragment = template.content.cloneNode(true);
+								target.insertAdjacentElement(position, fragment.firstElementChild);
+								return;
+							}
+						} catch (error) { console.warn('Invalid configured article ad target selector.', selector); }
+					}
+					const mode = template.dataset.insertionMode;
+					const configuredIndex = parseInt(template.dataset.paragraphIndex || '0', 10);
+					const targetIndex = mode === 'beforeLastParagraph' ? paragraphs.length - 1 : configuredIndex - 1;
+					const position = mode === 'beforeLastParagraph' ? 'beforebegin' : 'afterend';
+					const uniqueKey = position + ':' + targetIndex;
+					if (targetIndex < 0 || targetIndex >= paragraphs.length || usedPositions.has(uniqueKey)) return;
+					usedPositions.add(uniqueKey);
+					const fragment = template.content.cloneNode(true);
+					paragraphs[targetIndex].insertAdjacentElement(position, fragment.firstElementChild);
+				});
 			})();
 
 			// ==========================================
@@ -405,7 +372,7 @@
 										a:hover span { background: #ff0000; transform: scale(1.1); border-color: #fff; }
 									</style>
 									<a href="${originalSrc}?autoplay=1" style="display:flex; width:100%; height:100%; align-items:center; justify-content:center;">
-										<img src="https://img.youtube.com/vi/${videoId}/hqdefault.jpg" alt="Video Thumbnail">
+										<img src="https://img.youtube.com/vi/${videoId}/hqdefault.jpg" alt="@T["Video Thumbnail"]">
 										<span>▶</span>
 									</a>
 								`);
@@ -534,7 +501,7 @@
 										a:hover span { background: #ff0000; transform: scale(1.1); border-color: #fff; }
 									</style>
 									<a href="${originalSrc}?autoplay=1" style="display:flex; width:100%; height:100%; align-items:center; justify-content:center;">
-										<img src="https://img.youtube.com/vi/${videoId}/hqdefault.jpg" alt="Video Thumbnail">
+										<img src="https://img.youtube.com/vi/${videoId}/hqdefault.jpg" alt="@T["Video Thumbnail"]">
 										<span>▶</span>
 									</a>
 								`);

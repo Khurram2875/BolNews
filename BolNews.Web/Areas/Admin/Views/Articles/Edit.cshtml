@@ -1,8 +1,10 @@
 ﻿@using BolNews.Domain.Common
+@inject BolNews.Web.Interfaces.IGeminiService AiService
+@inject BolNews.Application.Interfaces.IEditorialWorkflowSettingsProvider WorkflowSettings
 @using BolNews.Domain.Enums
 @using System.Text.Json
 @model BolNews.Web.Areas.Admin.ViewModels.ArticleVM
-<link href="~/css/site.css" rel="stylesheet" />
+<link href="~/css/site.min.css" rel="stylesheet" />
 @{
 	ViewData["Title"] = "Edit Article";
 	Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
@@ -11,10 +13,11 @@
 	var isEditor = User.IsInRole(Roles.Editor);
 	var isSubEditor = User.IsInRole(Roles.SubEditor);
 	var isAuthor = User.IsInRole(Roles.Author);
+	var workflowMode = await WorkflowSettings.GetModeAsync();
 
-	var canPublish = isAdmin || isEditor || isSubEditor;
+	var legacyAuthor = workflowMode == EditorialWorkflowMode.LegacyEditorial && isAuthor;
+	var canPublish = isAdmin || isEditor || (isSubEditor && !legacyAuthor) || (workflowMode == EditorialWorkflowMode.AuthorDirect && isAuthor);
 	var canEditorsPick = isAdmin || isEditor;
-	var canFactCheck = isAdmin || isEditor || isSubEditor;
 }
 <div class="alert alert-info">
 	<strong>Editing Lock Active</strong><br />
@@ -113,11 +116,14 @@
 						   class="form-label mb-0">
 					</label>
 
-					<button type="button"
-							id="btnCheckGrammar"
-							class="btn btn-outline-primary">
-						Check Grammar
-					</button>
+					@if (await AiService.IsConfiguredAsync())
+					{
+						<button type="button"
+								id="btnCheckGrammar"
+								class="btn btn-outline-primary">
+							Check Grammar
+						</button>
+					}
 
 				</div>
 
@@ -264,7 +270,7 @@
 				</div>
 
 			</div>
-			@if (canPublish || canFactCheck || canEditorsPick || isSubEditor)
+			@if (canPublish || canEditorsPick || isSubEditor)
 			{
 				<div class="card mt-4">
 					<div class="card-header">
@@ -294,14 +300,9 @@
 							}
 						}
 
-						@if (canFactCheck)
+						@if (Model.IsFactChecked)
 						{
-							<div class="form-check mb-3">
-								<input asp-for="IsFactChecked" class="form-check-input" />
-								<label asp-for="IsFactChecked" class="form-check-label">
-									Fact Checked
-								</label>
-							</div>
+							<span class="badge bg-success">Fact check completed</span>
 						}
 
 						@if (isSubEditor || isEditor || isAdmin)
@@ -503,7 +504,7 @@
 
 @section Scripts
 {
-	<script src="~/js/tag-editor.js" asp-append-version="true"></script>
+	<script src="~/js/tag-editor.min.js" asp-append-version="true"></script>
 	@await Html.PartialAsync("_ValidationScriptsPartial")
 	<script>
 		// System Lock Management Call Interval
@@ -521,6 +522,6 @@
 		});
 	</script>
 
-	<script src="~/js/article-editor.js" asp-append-version="true"></script>
-	<script src="~/js/media-library-picker.js" asp-append-version="true"></script>
+	<script src="~/js/article-editor.min.js" asp-append-version="true"></script>
+	<script src="~/js/media-library-picker.min.js" asp-append-version="true"></script>
 }

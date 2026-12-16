@@ -157,7 +157,11 @@ namespace BolNews.Infrastructure.Services.WordPressMigration
             {
                 throw new InvalidOperationException(
                     $"Unable to resolve author for WordPress post " +
-                    $"{wp.WordPressPostId}.");
+                    $"{wp.WordPressPostId} (WordPress author id " +
+                    $"{wp.WordPressAuthorId?.ToString() ?? "none"}, " +
+                    $"author name '{wp.AuthorName ?? "<null>"}'). " +
+                    $"An empty name means the REST reader did not fill the author: " +
+                    $"check that the latest build is running.");
             }
 
             // ---------------------------------------------------------
@@ -175,7 +179,9 @@ namespace BolNews.Infrastructure.Services.WordPressMigration
             {
                 throw new InvalidOperationException(
                     $"Unable to resolve category for WordPress post " +
-                    $"{wp.WordPressPostId}.");
+                    $"{wp.WordPressPostId}: it has no usable category " +
+                    $"(only 'Latest News' or none). Assign a category in WordPress " +
+                    $"or import it manually.");
             }
 
             // ---------------------------------------------------------
@@ -229,12 +235,16 @@ namespace BolNews.Infrastructure.Services.WordPressMigration
                 // in the migration DTO, so use the WordPress title
                 // and excerpt as sensible CMS SEO defaults.
                 MetaTitle =
-                    wp.PostTitle?.Trim() ?? string.Empty,
+                    !string.IsNullOrWhiteSpace(wp.SeoTitle)
+                        ? wp.SeoTitle.Trim()
+                        : wp.PostTitle?.Trim() ?? string.Empty,
 
                 MetaDescription =
-                    string.IsNullOrWhiteSpace(wp.PostSummary)
-                        ? wp.PostTitle?.Trim() ?? string.Empty
-                        : wp.PostSummary.Trim(),
+                    !string.IsNullOrWhiteSpace(wp.SeoDescription)
+                        ? wp.SeoDescription.Trim()
+                        : string.IsNullOrWhiteSpace(wp.PostSummary)
+                            ? wp.PostTitle?.Trim() ?? string.Empty
+                            : wp.PostSummary.Trim(),
 
                 CategoryId = category.Id,
 

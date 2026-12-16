@@ -1,4 +1,4 @@
-﻿@using BolNews.Application.Interfaces
+@using BolNews.Application.Interfaces
 @using BolNews.Domain.Entities
 @using BolNews.Web.Interfaces
 @using BolNews.Web.SEO
@@ -6,14 +6,49 @@
 
 @inject ISeoService SeoService
 @inject IUrlService UrlService
-@inject IAdService AdService
+@inject SiteProfileService SiteProfileService
+
+@{
+    var siteProfile = await SiteProfileService.GetAsync(Context.RequestAborted);
+    var siteName = string.IsNullOrWhiteSpace(siteProfile.SiteName) ? "Newsroom" : siteProfile.SiteName;
+    var siteTagline = string.IsNullOrWhiteSpace(siteProfile.Tagline) ? "Latest News" : siteProfile.Tagline;
+    var publisherThemeName = PublisherThemeCatalog.NormalizeTheme(siteProfile.ThemeName);
+    var publisherThemeCss = PublisherThemeCatalog.BuildCssVariables(siteProfile);
+    var publisherFontUrl = PublisherThemeCatalog.GetGoogleFontStylesheetUrl(PublisherThemeCatalog.GetEffectiveFont(siteProfile));
+    var siteIsRtl = PublisherThemeCatalog.IsRtl(siteProfile.LanguageCode);
+    ViewData["IsRtl"] = siteIsRtl;
+    var siteLang = PublisherThemeCatalog.NormalizeLanguage(siteProfile.LanguageCode);
+    var adOrigin = Uri.TryCreate(siteProfile.AdScriptUrl, UriKind.Absolute, out var adScriptUri)
+        ? adScriptUri.GetLeftPart(UriPartial.Authority)
+        : null;
+}
 
 <!DOCTYPE html>
-<html lang="en" data-theme="default">
+<html lang="@siteLang" dir="@(siteIsRtl ? "rtl" : "ltr")" data-theme="@publisherThemeName">
 <head>
     @{
-        var defaultImage = $"{UrlService.GetBaseUrl()}/default-og.jpg";
-        var ogImage = ViewBag.OgImage ?? defaultImage;
+        var siteBaseUrl = UrlService.GetBaseUrl().TrimEnd('/');
+        var defaultImage = $"{siteBaseUrl}/images/logo-black.png";
+        var requestedOgImage = ViewBag.OgImage as string;
+
+        string ResolveSocialImageUrl(string? imageUrl)
+        {
+            if (string.IsNullOrWhiteSpace(imageUrl))
+                return defaultImage;
+
+            if (!Uri.TryCreate(imageUrl, UriKind.Absolute, out var absoluteImageUrl))
+            {
+                if (!Uri.TryCreate(siteBaseUrl + "/", UriKind.Absolute, out var baseUri) ||
+                    !Uri.TryCreate(baseUri, imageUrl, out absoluteImageUrl))
+                    return defaultImage;
+            }
+
+            return absoluteImageUrl.Scheme is "http" or "https"
+                ? absoluteImageUrl.AbsoluteUri
+                : defaultImage;
+        }
+
+        var ogImage = ResolveSocialImageUrl(requestedOgImage);
     }
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -45,11 +80,11 @@
             ? viewTitle
             : !string.IsNullOrWhiteSpace(metaTitle)
                 ? metaTitle
-                : "Bol News - Latest News, Politics, Sports and Entertainment";
+                : $"{siteName} - {siteTagline}";
         var metaDescription = ViewBag.MetaDescription as string;
         var pageDescription = !string.IsNullOrWhiteSpace(metaDescription)
             ? metaDescription
-            : "Latest news from Bol News";
+            : $"Latest news from {siteName}";
     }
 
     <!-- SEO -->
@@ -73,6 +108,7 @@
     <meta property="og:type" content="@ogType" />
     <meta property="og:url" content="@canonicalUrl" />
     <meta property="og:image" content="@ogImage" />
+    <meta property="og:image:alt" content="@(ViewBag.OgImageAlt ?? pageTitle)" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="675" />
 
@@ -89,6 +125,7 @@
     <meta name="twitter:title" content="@pageTitle" />
     <meta name="twitter:description" content="@pageDescription" />
     <meta name="twitter:image" content="@ogImage" />
+    <meta name="twitter:image:alt" content="@(ViewBag.OgImageAlt ?? pageTitle)" />
 
     @if (!string.IsNullOrWhiteSpace(ViewBag.MetaKeywords as string))
     {
@@ -97,13 +134,17 @@
     }
 
     <!-- Styles -->
-    <link rel="icon" type="image/x-icon" href="~/bol_network.ico" />
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="icon" type="@(siteProfile.FaviconUrl.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) ? "image/svg+xml" : siteProfile.FaviconUrl.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/x-icon")" href="@Url.Content(siteProfile.FaviconUrl)" />
+    @if (siteIsRtl) { <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.rtl.min.css" /> }
+    else { <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" /> }
+    @if (siteIsRtl) { <link rel="stylesheet" href="~/css/site.rtl.min.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/rtl.min.css" asp-append-version="true" /> }
+    else { <link rel="stylesheet" href="~/css/site.min.css" asp-append-version="true" /> }
     <link rel="stylesheet" href="~/BolNews.Web.styles.css" asp-append-version="true" />
+    <style>@Html.Raw(publisherThemeCss)</style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="dns-prefetch" href="https://avads.live">
+    @if (!string.IsNullOrWhiteSpace(publisherFontUrl)) { <link rel="stylesheet" href="@publisherFontUrl" /> }
+    @if (!string.IsNullOrWhiteSpace(adOrigin)) { <link rel="dns-prefetch" href="@adOrigin"> }
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preload"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
@@ -112,15 +153,18 @@
     <noscript>
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     </noscript>
-    <link href="https://fonts.googleapis.com/css2?family=Belleza&family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600&display=swap"
-          rel="stylesheet">
 
     @await RenderSectionAsync("Styles", required: false)
+    @if (!Context.Request.Query.ContainsKey("nocss"))
+    {
+        @* Publisher CSS is intentionally last so publisher settings can override every site and page style. *@
+        <link rel="stylesheet" href="/site-theme.css" />
+    }
 
     @{
         var baseUrl = UrlService.GetBaseUrl();
-        var orgSchema = SeoService.BuildOrganizationSchema(baseUrl);
-        var webSiteSchema = SeoService.BuildWebSiteSchema(baseUrl);
+        var orgSchema = SeoService.BuildOrganizationSchema(baseUrl, siteProfile.SiteName, siteProfile.HeaderLogoUrl);
+        var webSiteSchema = SeoService.BuildWebSiteSchema(baseUrl, siteProfile.SiteName);
     }
 
     @if (ViewBag.Page is int page)
@@ -158,60 +202,60 @@
     <script type="application/ld+json">@Html.Raw(orgSchema)</script>
     <script type="application/ld+json">@Html.Raw(webSiteSchema)</script>
 
-    <!-- Theme init: apply saved theme before paint to avoid flash -->
-    <script>
-        (function () {
-            try {
-                var t = localStorage.getItem('bolnews-theme');
-                if (t && ['default','dark','editorial','bold'].includes(t)) {
-                    document.documentElement.setAttribute('data-theme', t);
-                }
-            } catch (e) {}
-        })();
-    </script>
 </head>
 <body data-auto-refresh="@(ViewData["EnableTimedRefresh"] is true ? "true" : "false")">
+    @if (SiteProfileService.GetPreviewDraft() is not null)
+    {
+        <div style="position:fixed;bottom:8px;left:8px;z-index:99999;background:#111;color:#fff;font:12px/1.4 sans-serif;padding:5px 10px;border-radius:4px;opacity:.9">Preview of unsaved settings — not published. <a href="/Admin/SiteSettings/StopPreview" target="_top" style="color:#ffd54f">End preview</a></div>
+    }
     
     <div class="lazy" id="Bolnews_Anchor_ATF"></div>
 
+    @await Component.InvokeAsync("CustomBlock", new { slot = "HeaderAbove" })
+
     <partial name="_Header" />
 
+    @await Component.InvokeAsync("CustomBlock", new { slot = "HeaderBelow" })
+
     @* Sample ad placement: top leaderboard immediately after header, before homepage/content. *@
-    <div class="bn-ad-code-block bn-ad-code-block--top" aria-label="Advertisement">
-        <div id="Bolnews_Top_Leaderboard_ATF" data-ad-slot="top-leaderboard-atf"></div>
-    </div>
+    @await Component.InvokeAsync("AdZone", new { zone = "site.top" })
 
     <main class="bn-main">
         @RenderBody()
     </main>
 
     @* Sample ad placement: bottom BTF immediately before footer. *@
-    <div class="bn-ad-code-block bn-ad-code-block--bottom" aria-label="Advertisement">
-        <div id="Bolnews_Bottom_BTF" data-ad-slot="bottom-btf"></div>
-    </div>
+    @await Component.InvokeAsync("AdZone", new { zone = "site.bottom" })
+
+    @await Component.InvokeAsync("CustomBlock", new { slot = "FooterTop" })
 
     <partial name="_Footer" />
 
+    @await Component.InvokeAsync("CustomBlock", new { slot = "FooterBottom" })
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/lazyload.js" asp-append-version="true"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    <script src="~/js/bookmarks.js" asp-append-version="true"></script>
-    <script src="~/js/theme.js" asp-append-version="true"></script>
+    <script src="~/js/lazyload.min.js" asp-append-version="true"></script>
+    <script src="~/js/site.min.js" asp-append-version="true"></script>
+    <script src="~/js/bookmarks.min.js" asp-append-version="true"></script>
+    <script src="~/js/theme.min.js" asp-append-version="true"></script>
     @if (ViewData["EnableTimedRefresh"] is true)
     {
-        <script src="~/js/public-page-refresh.js" asp-append-version="true"></script>
+        <script src="~/js/public-page-refresh.min.js" asp-append-version="true"></script>
     }
+    @if (!string.IsNullOrWhiteSpace(siteProfile.AdScriptUrl))
+    {
     <script>
         (function () {
             var adScriptLoaded = false;
+            var adScriptUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(siteProfile.AdScriptUrl));
 
             function loadAdScript() {
                 if (adScriptLoaded) return;
                 adScriptLoaded = true;
 
                 var script = document.createElement('script');
-                script.src = 'https://avads.live/s/av-bolnews.js';
+                script.src = adScriptUrl;
                 script.async = true;
                 document.head.appendChild(script);
             }
@@ -232,6 +276,7 @@
             }
         })();
     </script>
+    }
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>

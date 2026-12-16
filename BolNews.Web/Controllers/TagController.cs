@@ -1,3 +1,4 @@
+using BolNews.Web.Services;
 using AutoMapper;
 using BolNews.Application.Common;
 using BolNews.Application.Interfaces;
@@ -64,7 +65,7 @@ namespace BolNews.Web.Controllers
                 CategoryName = tag.Name,
                 CategorySlug = tag.Slug,
                 MetaTitle = $"{tag.Name} News",
-                MetaDescription = $"Latest news tagged {tag.Name} on Bol News",
+                MetaDescription = $"Latest news tagged {tag.Name} on {await HttpContext.GetSiteNameAsync()}",
                 Page = page,
                 HasNextPage = articles.Count == pageSize
             };

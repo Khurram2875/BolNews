@@ -18,12 +18,22 @@
                 <h1 style="font-family:var(--bn-font-display);font-size:clamp(22px,3.5vw,34px);font-weight:800;color:#fff;margin:0 0 8px;line-height:1.2;">
                     @Model.Name
                 </h1>
+                @if (!string.IsNullOrWhiteSpace(Model.JobTitle))
+                {
+                    <div style="font-family:var(--bn-font-ui);font-size:13px;color:rgba(255,255,255,0.75);margin-bottom:8px;">@Model.JobTitle</div>
+                }
                 @if (!string.IsNullOrEmpty(Model.Bio))
                 {
                     <p style="font-family:var(--bn-font-body);font-size:14px;color:rgba(255,255,255,0.65);margin:0;max-width:560px;line-height:1.6;">
                         @Model.Bio
                     </p>
                 }
+                <div class="d-flex flex-wrap gap-3 mt-3">
+                    @if (!string.IsNullOrWhiteSpace(Model.FacebookUrl)) { <a href="@Model.FacebookUrl" target="_blank" rel="me noopener noreferrer" class="text-white">Facebook</a> }
+                    @if (!string.IsNullOrWhiteSpace(Model.InstagramUrl)) { <a href="@Model.InstagramUrl" target="_blank" rel="me noopener noreferrer" class="text-white">Instagram</a> }
+                    @if (!string.IsNullOrWhiteSpace(Model.XUrl)) { <a href="@Model.XUrl" target="_blank" rel="me noopener noreferrer" class="text-white">X</a> }
+                    @if (!string.IsNullOrWhiteSpace(Model.LinkedInUrl)) { <a href="@Model.LinkedInUrl" target="_blank" rel="me noopener noreferrer" class="text-white">LinkedIn</a> }
+                </div>
             </div>
         </div>
     </div>

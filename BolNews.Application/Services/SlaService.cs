@@ -32,6 +32,13 @@ namespace BolNews.Application.Services
                         "Under Review",
                         now);
 
+                case ArticleWorkflowStatus.EditorApprovalPending:
+                    return BuildResult(
+                        article.ReviewStartedAt,
+                        TimeSpan.FromHours(4),
+                        "Editor Approval",
+                        now);
+
                 case ArticleWorkflowStatus.FactCheckPending:
                     return BuildResult(
                         article.FactCheckStartedAt,

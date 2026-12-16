@@ -1,5 +1,6 @@
 using BolNews.Application.DTOs.Grammar;
 using BolNews.Web.Interfaces;
+using BolNews.Web.Services.Tts;
 using Google.GenAI;
 using System.Text.Json;
 
@@ -7,24 +8,69 @@ namespace BolNews.Web.Services
 {
     public class GeminiService : IGeminiService
     {
-        private readonly Client _client;
+        private readonly IConfiguration _configuration;
+        private readonly SiteProfileService _profiles;
+        private readonly TtsKeyProtector _protector;
+        private static readonly object ClientLock = new();
+        private static string? _cachedKey;
+        private static Client? _cachedClient;
         private const string ModelName = "gemini-2.5-flash";
 
-        public GeminiService(IConfiguration configuration)
+        public GeminiService(IConfiguration configuration, SiteProfileService profiles, TtsKeyProtector protector)
         {
-            string apiKey = configuration["Gemini:ApiKey"]
-                ?? throw new ArgumentNullException("Gemini API Key is missing in configuration.");
-
-            _client = new Client(apiKey: apiKey);
+            _configuration = configuration;
+            _profiles = profiles;
+            _protector = protector;
         }
+
+        /// <summary>
+        /// The Gemini key is optional. It comes from Publisher Settings first (stored encrypted), then from the server setting Gemini:ApiKey.
+        /// With neither, the AI helpers are switched off instead of breaking the pages that use this service.
+        /// </summary>
+        private async Task<Client?> GetClientAsync(CancellationToken cancellationToken = default)
+        {
+            string? key = null;
+            try
+            {
+                var profile = await _profiles.GetAsync(cancellationToken);
+                key = _protector.Unprotect(profile.Tts.GeminiKeyProtected);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                key = null;
+            }
+
+            if (string.IsNullOrWhiteSpace(key)) key = _configuration["Gemini:ApiKey"];
+            if (string.IsNullOrWhiteSpace(key)) return null;
+            key = key.Trim();
+
+            lock (ClientLock)
+            {
+                if (_cachedClient is not null && _cachedKey == key) return _cachedClient;
+                try
+                {
+                    _cachedClient = new Client(apiKey: key);
+                    _cachedKey = key;
+                    return _cachedClient;
+                }
+                catch (Exception)
+                {
+                    return null;
+                }
+            }
+        }
+
+        public async Task<bool> IsConfiguredAsync(CancellationToken cancellationToken = default) =>
+            await GetClientAsync(cancellationToken) is not null;
 
         public async Task<(string MetaTitle, string MetaDescription)> GenerateMetadataAsync(
             string title,
             string summary,
             string category)
         {
+            var brand = (await _profiles.GetAsync()).SiteName;
             string prompt = $@"
-               You are an SEO expert and engineer for the enterprise news agency BolNews. 
+               You are an SEO expert and engineer for the enterprise news agency {brand}. 
                 Based on the provided Article Title, Summary, and Category, generate an original, highly optimized SEO Meta Title and SEO Meta Description.
     
                 CRITICAL QUALITY CONTROL (DO NOT MIRROR INPUT):
@@ -35,7 +81,7 @@ namespace BolNews.Web.Services
                 1. Meta Title:
                    - Must be between 50 and 60 characters max (do not exceed 60).
                    - Front-load primary keywords, key entities (people, places, brands), or critical data points near the beginning for search indexing.
-                   - Append brand relevance (e.g., '| BolNews') if character space permits naturally.
+                   - Append brand relevance (e.g., '| {brand}') if character space permits naturally.
                 2. Meta Description:
                    - Must be a compelling summary between 130 and 155 characters max (never exceed 160).
                    - Use active, punchy verbs to summarize the core 'hook' or event.
@@ -58,9 +104,15 @@ namespace BolNews.Web.Services
                 - Category: {category}
             ";
 
+            var client = await GetClientAsync();
+            if (client is null)
+            {
+                return (title, LimitMetaDescription(summary));
+            }
+
             try
             {
-                var response = await _client.Models.GenerateContentAsync(
+                var response = await client.Models.GenerateContentAsync(
                     model: ModelName,
                     contents: prompt
                 );
@@ -69,7 +121,7 @@ namespace BolNews.Web.Services
 
                 if (string.IsNullOrWhiteSpace(jsonResponse))
                 {
-                    return ($"{title} | BolNews", LimitMetaDescription(summary));
+                    return ($"{title} | {brand}", LimitMetaDescription(summary));
                 }
 
                 jsonResponse = CleanJsonResponse(jsonResponse);
@@ -85,7 +137,7 @@ namespace BolNews.Web.Services
             }
             catch
             {
-                return ($"{title} | BolNews", LimitMetaDescription(summary));
+                return ($"{title} | {brand}", LimitMetaDescription(summary));
             }
         }
 
@@ -105,8 +157,15 @@ namespace BolNews.Web.Services
                 return Array.Empty<GrammarIssueDto>();
             }
 
+            var client = await GetClientAsync(cancellationToken);
+            if (client is null)
+            {
+                return Array.Empty<GrammarIssueDto>();
+            }
+
+            var brand = (await _profiles.GetAsync(cancellationToken)).SiteName;
             var prompt = $@"
-                You are a professional newsroom proofreader for BolNews.
+                You are a professional newsroom proofreader for {brand}.
                 Review the article text for spelling, grammar, punctuation, word choice, and clarity issues.
 
                 CRITICAL RULES:
@@ -143,7 +202,7 @@ namespace BolNews.Web.Services
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                var response = await _client.Models.GenerateContentAsync(
+                var response = await client.Models.GenerateContentAsync(
                     model: ModelName,
                     contents: prompt
                 );

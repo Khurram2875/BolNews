@@ -15,18 +15,21 @@ namespace BolNews.Application.Services
         private readonly IArticleScoringService _articleScoringService;
         private readonly ICacheService _cacheService;
         private readonly ILogger<WorkflowTransitionService> _logger;
+        private readonly IEditorialWorkflowSettingsProvider _workflowSettings;
 
 
         public WorkflowTransitionService(
             IArticleRevisionService articleRevisionService,
             INotificationService notificationService,
-            IArticleScoringService articleScoringService, ICacheService cacheService, ILogger<WorkflowTransitionService> logger)
+            IArticleScoringService articleScoringService, ICacheService cacheService, ILogger<WorkflowTransitionService> logger,
+            IEditorialWorkflowSettingsProvider workflowSettings)
         {
             _articleRevisionService = articleRevisionService;
             _notificationService = notificationService;
             _articleScoringService = articleScoringService;
             _cacheService = cacheService;
             _logger = logger;
+            _workflowSettings = workflowSettings;
         }
 
         public async Task ExecuteTransitionAsync(
@@ -36,6 +39,10 @@ namespace BolNews.Application.Services
             IList<string> roles,
             string? reason = null)
         {
+            var mode = await _workflowSettings.GetModeAsync();
+            if (mode == EditorialWorkflowMode.LegacyEditorial && roles.Contains(Roles.Author) && roles.Contains(Roles.SubEditor))
+                roles = roles.Where(role => !string.Equals(role, Roles.SubEditor, StringComparison.OrdinalIgnoreCase)).ToList();
+
             if (!(roles.Contains(Roles.Admin) ||
                   roles.Contains(Roles.Editor) ||
                   roles.Contains(Roles.SubEditor) ||
@@ -69,11 +76,22 @@ namespace BolNews.Application.Services
                 ? "No reason provided."
                 : reason;
 
+            var oldStatus = article.WorkflowStatus;
             article.WorkflowStatus = targetStatus;
 
-            var oldStatus = article.WorkflowStatus;
+            if (targetStatus == ArticleWorkflowStatus.FactCheckPending)
+                article.IsFactChecked = false;
+            else if (oldStatus == ArticleWorkflowStatus.FactCheckPending &&
+                     roles.Contains(Roles.Factchecker) &&
+                     targetStatus is ArticleWorkflowStatus.UnderReview or ArticleWorkflowStatus.EditorApprovalPending)
+                article.IsFactChecked = true;
 
-            _logger.LogInformation("Article {ArticleId} transitioned from {OldStatus} to {NewStatus} by {UserId}",  article.Id, oldStatus, targetStatus, currentUserId);
+            _logger.LogDebug(
+                "Applying workflow transition for article {ArticleId}: {OldStatus} to {NewStatus} by {UserId}",
+                article.Id,
+                oldStatus,
+                targetStatus,
+                currentUserId);
 
             article.UpdatedAt = now;
             article.UpdatedBy = currentUserId;
@@ -85,6 +103,7 @@ namespace BolNews.Application.Services
             switch (targetStatus)
             {
                 case ArticleWorkflowStatus.UnderReview:
+                case ArticleWorkflowStatus.EditorApprovalPending:
                     article.ReviewStartedAt = now;
                     break;
 
@@ -182,6 +201,17 @@ namespace BolNews.Application.Services
             if (roles.Contains(Roles.Admin) || roles.Contains(Roles.Editor))
                 return;
 
+            if (roles.Contains(Roles.Factchecker) && current == ArticleWorkflowStatus.FactCheckPending)
+            {
+                var factCheckAllowed =
+                    target == ArticleWorkflowStatus.UnderReview ||
+                    target == ArticleWorkflowStatus.EditorApprovalPending ||
+                    target == ArticleWorkflowStatus.Rejected;
+                if (!factCheckAllowed)
+                    throw new UnauthorizedAccessException($"Transition from {current} to {target} is not allowed.");
+                return;
+            }
+
             if (roles.Contains(Roles.SubEditor))
             {
                 var allowed = current switch
@@ -192,14 +222,15 @@ namespace BolNews.Application.Services
 
                     ArticleWorkflowStatus.UnderReview =>
                         target == ArticleWorkflowStatus.FactCheckPending ||
-                        target == ArticleWorkflowStatus.Rejected,
-
-                    ArticleWorkflowStatus.FactCheckPending =>
-                        target == ArticleWorkflowStatus.Approved ||
+                        target == ArticleWorkflowStatus.EditorApprovalPending ||
+                        target == ArticleWorkflowStatus.Published ||
                         target == ArticleWorkflowStatus.Rejected,
 
                     ArticleWorkflowStatus.Approved =>
-                        target == ArticleWorkflowStatus.Published,
+                        target == ArticleWorkflowStatus.Published ||
+                        target == ArticleWorkflowStatus.UnderReview,
+
+                    ArticleWorkflowStatus.EditorApprovalPending => false,
 
                     _ => false
                 };
@@ -217,7 +248,7 @@ namespace BolNews.Application.Services
                 var allowed =
                     current == ArticleWorkflowStatus.FactCheckPending &&
                     (
-                        target == ArticleWorkflowStatus.Approved ||
+                        target == ArticleWorkflowStatus.UnderReview ||
                         target == ArticleWorkflowStatus.Rejected
                     );
 

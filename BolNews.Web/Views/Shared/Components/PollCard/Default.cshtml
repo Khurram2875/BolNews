@@ -8,7 +8,7 @@
 @if (!string.IsNullOrWhiteSpace(wrapperClass)) { @:<div class="@wrapperClass">
 }
 <section class="bn-poll bn-poll--n@(Model.Options.Count)@(Model.IsVersus ? " bn-poll--versus" : "")@(ended ? " is-ended" : "")@(Model.HasVoted ? " has-voted" : "")"
-         data-poll-id="@Model.Id" data-ends="@Model.EndsAtUtc.ToString("yyyy-MM-ddTHH:mm:ss'Z'")" aria-label="Poll: @Model.Title">
+         data-poll-id="@Model.Id" data-ends="@Model.EndsAtUtc.ToString("yyyy-MM-ddTHH:mm:ss'Z'", inv)" aria-label="@T["Poll"]: @Model.Title">
     <img class="bn-poll__bg" src="@Model.ImageUrl" alt="" loading="lazy" decoding="async" />
     <span class="bn-poll__shade" aria-hidden="true"></span>
     <div class="bn-poll__body">
@@ -35,12 +35,12 @@
         <div class="bn-poll__foot">
             <p class="bn-poll__deadline">
                 <span class="bn-poll__deadline-label">@(ended ? "Ended" : "Voting ends")</span>
-                <time class="bn-poll__time" datetime="@Model.EndsAtUtc.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@Model.EndsAtUtc.ToString("dd MMM yyyy, h:mm tt") UTC</time>
+                <time class="bn-poll__time" datetime="@Model.EndsAtUtc.ToString("yyyy-MM-ddTHH:mm:ss'Z'", inv)">@Model.EndsAtUtc.ToString("dd MMM yyyy, h:mm tt") UTC</time>
                 <span class="bn-poll__left" aria-live="off"></span>
             </p>
             @if (ended)
             {
-                <span class="bn-poll__final">Final results</span>
+                <span class="bn-poll__final">@T["Final results"]</span>
             }
             else if (Model.HasVoted)
             {
@@ -48,7 +48,7 @@
             }
             else
             {
-                <button type="button" class="bn-poll__vote" data-poll-open>Vote now</button>
+                <button type="button" class="bn-poll__vote" data-poll-open>@T["Vote now"]</button>
             }
         </div>
     </div>
@@ -70,13 +70,13 @@
                 </div>
                 <p class="bn-poll__msg" role="alert" hidden></p>
                 <div class="bn-poll__actions">
-                    <button type="button" class="bn-poll__cancel" data-poll-close>Cancel</button>
-                    <button type="submit" class="bn-poll__submit">Submit vote</button>
+                    <button type="button" class="bn-poll__cancel" data-poll-close>@T["Cancel"]</button>
+                    <button type="submit" class="bn-poll__submit">@T["Submit vote"]</button>
                 </div>
             </form>
         </dialog>
     }
-    <script src="~/js/poll-card.js" asp-append-version="true" defer></script>
+    <script src="~/js/poll-card.min.js" asp-append-version="true" defer></script>
 </section>
 @if (!string.IsNullOrWhiteSpace(wrapperClass)) { @:</div>
 }

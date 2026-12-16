@@ -284,6 +284,8 @@ FakesAssemblies/
 # Node.js Tools for Visual Studio
 .ntvs_analysis.dat
 node_modules/
+tools/css-editor/.npm-cache/
+BolNews.Web/wwwroot/js/adminarea/localCKEditor.min.js
 
 # Visual Studio 6 build log
 *.plg
@@ -373,5 +375,19 @@ FodyWeavers.xsd
 /BolNews.Web/wwwroot/images/shows/policy-point.webp
 /BolNews.Web/wwwroot/uploads/media/137
 /BolNews.Web/wwwroot/uploads
-/BolNews.Web/wwwroot/fonts
+
+# Alvi Nastaleeq is licensed for educational/research use only (see the licence inside the font). Do not commit it; copy it to wwwroot/fonts/AlviNastaleeq.ttf on each server only if you hold written permission.
+BolNews.Web/wwwroot/fonts/AlviNastaleeq.ttf
+# Fonts from urdufonts.pk marked "All rights reserved" (no redistribution licence): copy to each server manually.
+BolNews.Web/wwwroot/fonts/AlQalamFakharNaveed.*
+BolNews.Web/wwwroot/fonts/Haider.*
+BolNews.Web/wwwroot/fonts/ShamsheerUnicode.*
+/BolNews.Web/wwwroot/fonts/AlQalam Fakhar Naveed Regular.ttf
+/BolNews.Web/wwwroot/fonts/Haider Haider.ttf
+/BolNews.Web/wwwroot/fonts/Shamsheer Unicode Shamsheer Unicode.ttf
+/BolNews.Web/wwwroot/fonts/Nafees Regular.ttf
+
+# Generated CMS release output; build it on the server or store release bundles outside Git.
 /release-new1
+/release-new
+.npm-cache/

@@ -42,7 +42,8 @@ namespace BolNews.Application.Services
 
             var underReview =
                 articles.Count(a =>
-                    a.WorkflowStatus == ArticleWorkflowStatus.UnderReview);
+                    a.WorkflowStatus == ArticleWorkflowStatus.UnderReview ||
+                    a.WorkflowStatus == ArticleWorkflowStatus.EditorApprovalPending);
 
             var factCheck =
                 articles.Count(a =>

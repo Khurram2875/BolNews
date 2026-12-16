@@ -1,7 +1,9 @@
 ﻿@using BolNews.Domain.Common
+@inject BolNews.Web.Interfaces.IGeminiService AiService
+@inject BolNews.Application.Interfaces.IEditorialWorkflowSettingsProvider WorkflowSettings
 @using System.Text.Json
 @model BolNews.Web.Areas.Admin.ViewModels.ArticleVM
-<link href="~/css/site.css" rel="stylesheet" />
+<link href="~/css/site.min.css" rel="stylesheet" />
 @{
 	ViewData["Title"] = "Create Article";
 	Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
@@ -9,10 +11,11 @@
 	var isEditor = User.IsInRole(Roles.Editor);
 	var isSubEditor = User.IsInRole(Roles.SubEditor);
 	var isAuthor = User.IsInRole(Roles.Author);
+	var workflowMode = await WorkflowSettings.GetModeAsync();
 
-	var canPublish = isAdmin || isEditor || isSubEditor;
+	var legacyAuthor = workflowMode == BolNews.Domain.Enums.EditorialWorkflowMode.LegacyEditorial && isAuthor;
+	var canPublish = isAdmin || isEditor || (isSubEditor && !legacyAuthor) || (workflowMode == BolNews.Domain.Enums.EditorialWorkflowMode.AuthorDirect && isAuthor);
 	var canEditorsPick = isAdmin || isEditor;
-	var canFactCheck = isAdmin || isEditor || isSubEditor;
 }
 <div id="headlineSuggestions"></div>
 
@@ -115,11 +118,14 @@
 				<div class="d-flex justify-content-between align-items-center mb-2">
 					<label asp-for="Content" class="form-label mb-0"></label>
 
-					<button type="button"
-							id="btnCheckGrammar"
-							class="btn btn-outline-primary">
-						Check Grammar
-					</button>
+					@if (await AiService.IsConfiguredAsync())
+					{
+						<button type="button"
+								id="btnCheckGrammar"
+								class="btn btn-outline-primary">
+							Check Grammar
+						</button>
+					}
 				</div>
 
 				<input type="hidden" asp-for="Content" id="Content" />
@@ -334,19 +340,6 @@
 						</div>
 					}
 
-					@if (canFactCheck)
-					{
-						<div class="form-check mb-3">
-							<input asp-for="IsFactChecked"
-								   class="form-check-input" />
-
-							<label asp-for="IsFactChecked"
-								   class="form-check-label">
-								Fact Checked
-							</label>
-						</div>
-					}
-
 					@if (isSubEditor || isEditor || isAdmin)
 					{
 						<div class="mb-3">
@@ -438,7 +431,7 @@
 </div>
 @section Scripts
 {
-	<script src="~/js/tag-editor.js" asp-append-version="true"></script>
+	<script src="~/js/tag-editor.min.js" asp-append-version="true"></script>
 	@await Html.PartialAsync("_ValidationScriptsPartial")
 	<script>
 
@@ -804,7 +797,8 @@
 								{
 									method: 'POST',
 									headers: {
-										'Content-Type': 'application/json'
+										'Content-Type': 'application/json',
+										'RequestVerificationToken': document.querySelector("input[name='__RequestVerificationToken']")?.value || ''
 									},
 									body: JSON.stringify({
 										title: title,
@@ -814,7 +808,10 @@
 								}
 							);
 
-							if (response.ok) {
+							if (response.status === 204) {
+								// AI suggestions are not set up: keep whatever was typed.
+							}
+							else if (response.ok) {
 
 								const data =
 									await response.json();
@@ -878,6 +875,6 @@
 
 	</script>
 
-	<script src="~/js/article-editor.js" asp-append-version="true"></script>
-	<script src="~/js/media-library-picker.js" asp-append-version="true"></script>
+	<script src="~/js/article-editor.min.js" asp-append-version="true"></script>
+	<script src="~/js/media-library-picker.min.js" asp-append-version="true"></script>
 }

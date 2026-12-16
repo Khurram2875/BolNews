@@ -1,4 +1,5 @@
-﻿using BolNews.Application.Interfaces;
+﻿using BolNews.Web.Services;
+using BolNews.Application.Interfaces;
 using BolNews.Domain.Common;
 using BolNews.Domain.Entities;
 using BolNews.Infrastructure.Services;
@@ -16,6 +17,7 @@ namespace BolNews.Web.Controllers
     {
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly RoleManager<IdentityRole> _roleManager;
         private readonly ILogger<AccountController> _logger;
         private readonly IEmailService _emailService;
         private readonly EmailOptions _emailOptions;
@@ -23,16 +25,21 @@ namespace BolNews.Web.Controllers
         public AccountController(
             SignInManager<ApplicationUser> signInManager,
             UserManager<ApplicationUser> userManager,
+            RoleManager<IdentityRole> roleManager,
             ILogger<AccountController> logger,
             IEmailService emailService,
              IOptions<EmailOptions> emailOptions)
         {
             _signInManager = signInManager;
             _userManager = userManager;
+            _roleManager = roleManager;
             _logger = logger;
             _emailService = emailService;
             _emailOptions = emailOptions.Value; 
         }
+
+        private Task<bool> EmailIsConfiguredAsync() =>
+            HttpContext.RequestServices.GetRequiredService<IEmailAvailability>().IsConfiguredAsync(HttpContext.RequestAborted);
 
         // GET
         public IActionResult Login()
@@ -175,7 +182,7 @@ namespace BolNews.Web.Controllers
             }
             ViewBag.AuthenticatorKey = key;
             ViewBag.AccountName = user.Email ?? user.UserName;
-            ViewBag.AuthenticatorQrCode = CreateAuthenticatorQrCode(key!, ViewBag.AccountName);
+            ViewBag.AuthenticatorQrCode = CreateAuthenticatorQrCode(key!, ViewBag.AccountName, await HttpContext.GetSiteNameAsync());
             return View();
         }
 
@@ -193,7 +200,7 @@ namespace BolNews.Web.Controllers
                 var key = await _userManager.GetAuthenticatorKeyAsync(user);
                 ViewBag.AuthenticatorKey = key;
                 ViewBag.AccountName = user.Email ?? user.UserName;
-                ViewBag.AuthenticatorQrCode = CreateAuthenticatorQrCode(key!, ViewBag.AccountName);
+                ViewBag.AuthenticatorQrCode = CreateAuthenticatorQrCode(key!, ViewBag.AccountName, await HttpContext.GetSiteNameAsync());
                 return View();
             }
 
@@ -204,9 +211,8 @@ namespace BolNews.Web.Controllers
             return View("RecoveryCodes", recoveryCodes);
         }
 
-        private static string CreateAuthenticatorQrCode(string key, string accountName)
+        private static string CreateAuthenticatorQrCode(string key, string accountName, string issuer)
         {
-            const string issuer = "Bol News";
             var label = Uri.EscapeDataString($"{issuer}:{accountName}");
             var uri = $"otpauth://totp/{label}?secret={Uri.EscapeDataString(key)}&issuer={Uri.EscapeDataString(issuer)}&digits=6";
             using var generator = new QRCodeGenerator();
@@ -240,6 +246,19 @@ namespace BolNews.Web.Controllers
             if (!ModelState.IsValid)
                 return View(model);
 
+            // Older installations may not have seeded the public-user role yet.
+            if (!await _roleManager.RoleExistsAsync(Roles.User))
+            {
+                var roleResult = await _roleManager.CreateAsync(new IdentityRole(Roles.User));
+                if (!roleResult.Succeeded && !await _roleManager.RoleExistsAsync(Roles.User))
+                {
+                    foreach (var error in roleResult.Errors)
+                        ModelState.AddModelError(string.Empty, error.Description);
+
+                    return View(model);
+                }
+            }
+
             var user = new ApplicationUser
             {
                 UserName = model.Email,
@@ -251,10 +270,23 @@ namespace BolNews.Web.Controllers
 
             if (result.Succeeded)
             {
-                await _userManager.AddToRoleAsync(user, "User");
-                await _signInManager.SignInAsync(user, isPersistent: false);
+                var roleAssignment = await _userManager.AddToRoleAsync(user, Roles.User);
+                if (!roleAssignment.Succeeded)
+                {
+                    _logger.LogError(
+                        "Could not assign the public-user role to newly registered user {Email}: {Errors}",
+                        model.Email,
+                        string.Join("; ", roleAssignment.Errors.Select(error => error.Description)));
 
-                return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+                    await _userManager.DeleteAsync(user);
+                    foreach (var error in roleAssignment.Errors)
+                        ModelState.AddModelError(string.Empty, error.Description);
+
+                    return View(model);
+                }
+
+                await _signInManager.SignInAsync(user, isPersistent: false);
+                return RedirectToAction("Index", "Home", new { area = "" });
             }
 
             foreach (var error in result.Errors)
@@ -330,8 +362,10 @@ namespace BolNews.Web.Controllers
         // ============================================================
 
         [HttpGet]
-        public IActionResult ForgotPassword()
+        public async Task<IActionResult> ForgotPassword()
         {
+            // Without working email the reset link could never be delivered, so the page is not offered.
+            if (!await EmailIsConfiguredAsync()) return RedirectToAction(nameof(Login));
             return View(new ForgotPasswordVM());
         }
 
@@ -341,6 +375,7 @@ namespace BolNews.Web.Controllers
         public async Task<IActionResult> ForgotPassword(
             ForgotPasswordVM model)
         {
+            if (!await EmailIsConfiguredAsync()) return RedirectToAction(nameof(Login));
             if (!ModelState.IsValid)
             {
                 return View(model);
@@ -368,7 +403,7 @@ namespace BolNews.Web.Controllers
                     .Base64UrlEncode(
                         System.Text.Encoding.UTF8.GetBytes(token));
 
-            var resetUrl =
+            var resetPath =
                 Url.Action(
                     nameof(ResetPassword),
                     "Account",
@@ -376,8 +411,11 @@ namespace BolNews.Web.Controllers
                     {
                         code = encodedToken,
                         email = user.Email
-                    },
-                    _emailOptions.PublicBaseUrl);
+                    });
+            var publicBase = string.IsNullOrWhiteSpace(_emailOptions.PublicBaseUrl)
+                ? $"{Request.Scheme}://{Request.Host}"
+                : _emailOptions.PublicBaseUrl.TrimEnd('/');
+            var resetUrl = string.IsNullOrWhiteSpace(resetPath) ? null : publicBase + resetPath;
 
             if (string.IsNullOrWhiteSpace(resetUrl))
             {
@@ -389,6 +427,7 @@ namespace BolNews.Web.Controllers
                     nameof(ForgotPasswordConfirmation));
             }
 
+            var siteName = await HttpContext.GetSiteNameAsync();
             var emailBody = $"""
                     <!DOCTYPE html>
                     <html>
@@ -401,12 +440,12 @@ namespace BolNews.Web.Controllers
                                     padding:40px;border-radius:8px;">
             
                             <h2 style="margin-top:0;color:#111;">
-                                BOL News Password Reset
+                                {System.Net.WebUtility.HtmlEncode(siteName)} Password Reset
                             </h2>
 
                             <p>
                                 We received a request to reset the password for your
-                                BOL News account.
+                                {System.Net.WebUtility.HtmlEncode(siteName)} account.
                             </p>
 
                             <p>
@@ -434,7 +473,7 @@ namespace BolNews.Web.Controllers
                             <hr style="border:0;border-top:1px solid #eee;margin:30px 0;">
 
                             <p style="font-size:12px;color:#777;">
-                                BOL News
+                                {System.Net.WebUtility.HtmlEncode(siteName)}
                             </p>
                         </div>
                     </body>
@@ -445,7 +484,7 @@ namespace BolNews.Web.Controllers
             {
                 await _emailService.SendAsync(
                     user.Email!,
-                    "BOL News - Password Reset",
+                    $"{siteName} - Password Reset",
                     emailBody);
             }
             catch (Exception ex)

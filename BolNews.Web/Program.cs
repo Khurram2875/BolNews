@@ -14,17 +14,40 @@ using BolNews.Web.Hubs;
 using BolNews.Web.Interfaces;
 using BolNews.Web.Middleware;
 using BolNews.Web.Services;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Azure.SignalR;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Optional: keep the encryption keys (login cookies, saved API keys) in a fixed folder so they survive restarts.
+// The installer sets DataProtection__KeyPath; when it is not set the framework default applies, as before.
+var dataProtectionKeyPath = builder.Configuration["DataProtection:KeyPath"];
+if (!string.IsNullOrWhiteSpace(dataProtectionKeyPath))
+{
+    var dataProtection = builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeyPath));
+    var dataProtectionApp = builder.Configuration["DataProtection:ApplicationName"];
+    if (!string.IsNullOrWhiteSpace(dataProtectionApp)) dataProtection.SetApplicationName(dataProtectionApp);
+}
+
 builder.Services.AddApplicationServices(builder.Configuration);
 
 builder.Services.AddControllersWithViews(options =>
-    options.Filters.AddService<BolNews.Web.Filters.AdminTwoFactorEnrollmentFilter>());
+{
+    options.Filters.AddService<BolNews.Web.Filters.AdminTwoFactorEnrollmentFilter>();
+    // Publisher Settings groups are validated explicitly (and normalised) in SiteSettingsController. Automatic validation
+    // would reject blank optional rows/fields (e.g. empty video links, SMTP host) with silent or blank errors.
+    foreach (var type in new[]
+    {
+        typeof(BolNews.Domain.Entities.StyleSettings), typeof(BolNews.Domain.Entities.CustomBlocks),
+        typeof(BolNews.Domain.Entities.HomeLayoutSettings), typeof(BolNews.Domain.Entities.TtsSettings),
+        typeof(BolNews.Domain.Entities.EmailSettings), typeof(BolNews.Domain.Entities.VideoCarouselSettings)
+    })
+        options.ModelMetadataDetailsProviders.Add(new Microsoft.AspNetCore.Mvc.ModelBinding.SuppressChildValidationMetadataProvider(type));
+});
 builder.Services.AddScoped<BolNews.Web.Filters.AdminTwoFactorEnrollmentFilter>();
+builder.Services.AddScoped<UiText>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<UrlRedirectCache>();
 builder.Services.AddSingleton<BolNews.Web.Services.ShowCarouselService>();
@@ -48,7 +71,16 @@ builder.Services.AddScoped<IGeminiService, GeminiService>();
 builder.Services.AddScoped<IGrammarService, GeminiGrammarService>();
 builder.Services.Configure<LatestNewsOptions>(
     builder.Configuration.GetSection(LatestNewsOptions.SectionName));
-builder.Services.AddScoped<IWordPressArticleReader, WordPressArticleReader>();
+// REST settings are publisher-editable in SiteSettings; appsettings values remain optional fallbacks.
+builder.Services.Configure<WordPressRestOptions>(builder.Configuration.GetSection(WordPressRestOptions.SectionName));
+builder.Services.AddHttpClient(WordPressRestArticleReader.HttpClientName, client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(90);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("BolNews-CMS-WordPress-Migration/1.0");
+    client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+});
+builder.Services.AddScoped<IWordPressRestSettingsProvider, BolNews.Web.Services.WordPressRestSettingsProvider>();
+builder.Services.AddScoped<IWordPressArticleReader, WordPressRestArticleReader>();
 builder.Services.AddScoped<IWordPressAuthorResolver, WordPressAuthorResolver>();
 builder.Services.AddScoped<IWordPressCategoryResolver, WordPressCategoryResolver>();
 
@@ -56,7 +88,7 @@ builder.Services.Configure<WordPressMediaOptions>(
     builder.Configuration.GetSection(
         WordPressMediaOptions.SectionName));
 
-builder.Services.AddSingleton<WordPressMediaSource>();
+builder.Services.AddScoped<WordPressMediaSource>();
 
 builder.Services.AddSingleton<WordPressMigrationState>();
 
@@ -142,7 +174,9 @@ if (args.Length > 0 && string.Equals(args[0], "--reset-password", StringComparis
 builder.Services.Configure<EmailOptions>(
     builder.Configuration.GetSection("Email"));
 
-builder.Services.AddScoped<IEmailService, SmtpEmailService>();
+builder.Services.AddScoped<PublisherEmailService>();
+builder.Services.AddScoped<IEmailService>(sp => sp.GetRequiredService<PublisherEmailService>());
+builder.Services.AddScoped<IEmailAvailability>(sp => sp.GetRequiredService<PublisherEmailService>());
 
 builder.Services.AddScoped<
     IWordPressReporterResolver,
@@ -186,6 +220,7 @@ app.Use(async (context, next) =>
 
     await next();
 });
+BolNews.Web.Services.PublisherThemeCatalog.ConfigureWebRoot(app.Environment.WebRootPath);
 app.UseResponseCompression();
 app.UseStaticFiles(new StaticFileOptions
 {
@@ -206,6 +241,23 @@ app.UseStaticFiles(new StaticFileOptions
 
 app.UseRouting();
 app.UseMiddleware<UrlRedirectMiddleware>();
+// Public pages follow the site language (en / ur): sets the request culture so dates, relative times and
+// UiText labels render in Urdu. The admin area always stays English / left-to-right.
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path;
+    if (!path.StartsWithSegments("/Admin", StringComparison.OrdinalIgnoreCase))
+    {
+        var profile = await context.RequestServices.GetRequiredService<SiteProfileService>().GetAsync(context.RequestAborted);
+        if (PublisherThemeCatalog.IsRtl(profile.LanguageCode))
+        {
+            var urdu = new System.Globalization.CultureInfo("ur-PK");
+            System.Globalization.CultureInfo.CurrentCulture = urdu;
+            System.Globalization.CultureInfo.CurrentUICulture = urdu;
+        }
+    }
+    await next();
+});
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();

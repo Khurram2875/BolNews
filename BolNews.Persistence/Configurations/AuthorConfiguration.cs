@@ -23,6 +23,12 @@ namespace BolNews.Persistence.Configurations
 
             builder.Property(x => x.Bio)
                 .HasMaxLength(2000);
+
+            builder.Property(x => x.JobTitle).HasMaxLength(120);
+            builder.Property(x => x.FacebookUrl).HasMaxLength(500);
+            builder.Property(x => x.InstagramUrl).HasMaxLength(500);
+            builder.Property(x => x.XUrl).HasMaxLength(500);
+            builder.Property(x => x.LinkedInUrl).HasMaxLength(500);
         }
     }
 }

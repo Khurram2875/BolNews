@@ -1,3 +1,4 @@
+using BolNews.Web.Services;
 using AutoMapper;
 using BolNews.Application.Common;
 using BolNews.Application.Interfaces;
@@ -288,17 +289,18 @@ namespace BolNews.Web.Controllers
                 PageTitle = virtualName
             };
 
+            var brandName = await HttpContext.GetSiteNameAsync();
             ViewBag.CategoryDescription =
-                "Watch the latest videos from BOL News.";
+                $"Watch the latest videos from {brandName}.";
 
             ViewBag.OgImage =
                 videos.FirstOrDefault()?.ThumbnailUrl;
 
             ViewBag.MetaTitle =
-                $"{virtualName} | BOL News";
+                $"{virtualName} | {brandName}";
 
             ViewBag.MetaDescription =
-                "Watch the latest videos from BOL News.";
+                $"Watch the latest videos from {brandName}.";
 
             ViewBag.CanonicalUrl = page == 1
                 ? $"/category/{virtualSlug}"

@@ -1,4 +1,4 @@
-﻿@using BolNews.Web.Areas.Admin.ViewModels
+@using BolNews.Web.Areas.Admin.ViewModels
 @model CategorySectionVM
 
 @{
@@ -11,13 +11,13 @@
         <div class="bn-category-navigation">
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb bn-category-breadcrumb mb-0">
-                    <li class="breadcrumb-item"><a href="/">Home</a></li>
+                    <li class="breadcrumb-item"><a href="/">@T["Home"]</a></li>
                     <li class="breadcrumb-item active" aria-current="page"><a href="/category/@Model.CategorySlug">@categoryName</a></li>
                 </ol>
             </nav>
             @if (Model.RelatedCategories.Any())
             {
-                <div class="bn-category-pills" aria-label="Related categories">
+                <div class="bn-category-pills" aria-label="@T["Related categories"]">
                     @foreach (var item in Model.RelatedCategories)
                     {
                         <a href="/category/@item.Slug" class="@(item.IsSelected ? "is-active" : null)">@item.Name</a>
@@ -47,10 +47,7 @@
                     </a>
 
                 }
-                <div class="bn-ad-code-block bn-ad-slot-incontent my-4"
-                     aria-label="Advertisement">
-                    <div id="Bolnews_Incontent_Lazy"></div>
-                </div>
+                @await Component.InvokeAsync("AdZone", new { zone = "category.content" })
                 @if (Model.Articles.Any())
                 {
                     <div class="row g-3 mt-1">
@@ -97,19 +94,14 @@
             <aside class="col-lg-4">
                 <div style="position:sticky;top:70px;">
                     <!-- Sidebar Ad — Top -->
-                    <div class="bn-ad-slot mb-4">
-                        <div id="Bolnews_Sidebar_Top_ATF" data-ad-slot="sidebar-top-atf"></div>
-                    </div>
-                    <div class="bn-story-rail"><h2>Latest News</h2></div>
+                    @await Component.InvokeAsync("AdZone", new { zone = "category.sidebar.top" })
+                    <div class="bn-story-rail"><h2>@T["Latest News"]</h2></div>
                     <div class="mb-4">
                         @await Component.InvokeAsync("LatestNews", new { count = 8 })
                     </div>
-                    <div class="bn-story-rail"><h2>Trending</h2></div>
+                    <div class="bn-story-rail"><h2>@T["Trending"]</h2></div>
                         @await Component.InvokeAsync("TrendingNews", new { type = Context.Request.Query["type"].ToString() })
-                    <div class="bn-ad-slot mt-4">
-                        <div id="Bolnews_Sidebar_Bottom_BTF"
-                             data-ad-slot="sidebar-bottom-btf"></div>
-                    </div>
+                    @await Component.InvokeAsync("AdZone", new { zone = "category.sidebar.bottom" })
                     
                 </div>
             </aside>
