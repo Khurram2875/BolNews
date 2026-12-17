@@ -206,6 +206,12 @@ public static class PublisherThemeCatalog
             _ => ("#f5f4f0", "#ffffff", "#f0ede6", "#e0dbd0", "#111111", "#2d2d2d", "#767676", "#111111", "rgba(255,255,255,.82)")
         };
         if (theme == "editorial") navText = "rgba(253,246,227,.82)";
+        // The main menu bar keeps the classic BOL look under the default theme: white bar, brand-coloured links, brand-coloured
+        // hover. (--bn-nav-bg stays dark because the footer, page banners and sign-in screens use it.) Other themes use their nav colours.
+        var classicMenu = theme == "default";
+        var menuBg = classicMenu ? "#ffffff" : navBackground;
+        var menuText = classicMenu ? primary : navText;
+        var menuBorder = classicMenu ? "#cfcfcf" : "var(--bn-border)";
         var baseSize = Math.Clamp(profile.BaseFontSizePx, 12, 24);
         var articleSize = profile.ArticleFontSizePx;
         var sizeCss = (baseSize != 16 ? $"html:root{{font-size:{baseSize}px;}}" : "") +
@@ -217,7 +223,7 @@ public static class PublisherThemeCatalog
         var primaryRgb = ToRgb(primary);
         var accentRgb = ToRgb(accent);
 
-        return fontFaces + sizeCss + PublisherStyleCss.Build(profile.Style) + $":root{{--bn-font-urdu:{StackFor(urduFont)};--bn-bg:{background};--bn-surface:{surface};--bn-surface-alt:{surfaceAlt};--bn-border:{border};--bn-text-primary:{text};--bn-text-body:{bodyText};--bn-text-muted:{muted};--bn-brand-primary:{primary};--bn-brand-accent:{accent};--bn-brand-accent-hover:{Darken(accent)};--bn-accent:{primary};--bn-accent-hover:{Darken(primary)};--bn-primary-rgb:{primaryRgb};--bn-accent-rgb:{accentRgb};--bn-on-primary:{ContrastText(primary)};--bn-on-accent:{ContrastText(accent)};--bn-nav-bg:{navBackground};--bn-nav-text:{navText};--bn-nav-text-hover:#ffffff;--bn-nav-active:{primary};--bn-ticker-bg:{accent};--bn-ticker-text:#ffffff;--bn-font-family:{font};--bn-font-body:{font};--bn-font-display:{font};--bn-font-ui:{font};--bn-font-accent:{font};--bs-body-font-family:var(--bn-font-family);--bs-body-bg:var(--bn-bg);--bs-body-color:var(--bn-text-primary);--bs-card-bg:var(--bn-surface);--bs-card-color:var(--bn-text-primary);--bs-border-color:var(--bn-border);--bs-primary-rgb:{primaryRgb};--bs-danger-rgb:{primaryRgb};--bs-link-color-rgb:{accentRgb};--bs-link-hover-color-rgb:{primaryRgb};}}";
+        return fontFaces + sizeCss + PublisherStyleCss.Build(profile.Style) + $":root{{--bn-font-urdu:{StackFor(urduFont)};--bn-bg:{background};--bn-surface:{surface};--bn-surface-alt:{surfaceAlt};--bn-border:{border};--bn-text-primary:{text};--bn-text-body:{bodyText};--bn-text-muted:{muted};--bn-brand-primary:{primary};--bn-brand-accent:{accent};--bn-brand-accent-hover:{Darken(accent)};--bn-accent:{primary};--bn-accent-hover:{Darken(primary)};--bn-primary-rgb:{primaryRgb};--bn-accent-rgb:{accentRgb};--bn-on-primary:{ContrastText(primary)};--bn-on-accent:{ContrastText(accent)};--bn-nav-bg:{navBackground};--bn-nav-text:{navText};--bn-nav-text-hover:#ffffff;--bn-nav-active:{primary};--bn-menu-bg:{menuBg};--bn-menu-text:{menuText};--bn-menu-hover-bg:{primary};--bn-menu-hover-text:#ffffff;--bn-menu-border:{menuBorder};--bn-ticker-bg:{accent};--bn-ticker-text:#ffffff;--bn-font-family:{font};--bn-font-body:{font};--bn-font-display:{font};--bn-font-ui:{font};--bn-font-accent:{font};--bs-body-font-family:var(--bn-font-family);--bs-body-bg:var(--bn-bg);--bs-body-color:var(--bn-text-primary);--bs-card-bg:var(--bn-surface);--bs-card-color:var(--bn-text-primary);--bs-border-color:var(--bn-border);--bs-primary-rgb:{primaryRgb};--bs-danger-rgb:{primaryRgb};--bs-link-color-rgb:{accentRgb};--bs-link-hover-color-rgb:{primaryRgb};}}";
     }
 
     private static string SafeColor(string? value, string fallback) =>

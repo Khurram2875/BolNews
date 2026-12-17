@@ -4190,18 +4190,18 @@ html[data-theme] body *:not(i):not(svg):not(code):not(pre):not([class*="fa-"]):n
 }
 
 html[data-theme] #sticky-navbar.bn-nav {
-    background-color: var(--bn-nav-bg) !important;
-    border-color: var(--bn-border) !important;
+    background-color: var(--bn-menu-bg, var(--bn-nav-bg)) !important;
+    border-color: var(--bn-menu-border, var(--bn-border)) !important;
 }
 
 html[data-theme] .bn-menu-link {
-    color: var(--bn-nav-text) !important;
+    color: var(--bn-menu-text, var(--bn-nav-text)) !important;
 }
 
 html[data-theme] .bn-menu-link.active,
 html[data-theme] .bn-menu-link:hover {
-    background-color: var(--bn-nav-active) !important;
-    color: var(--bn-nav-text-hover) !important;
+    background-color: var(--bn-menu-hover-bg, var(--bn-nav-active)) !important;
+    color: var(--bn-menu-hover-text, var(--bn-nav-text-hover)) !important;
 }
 
 html[data-theme] .breaking-news-bar .badge,

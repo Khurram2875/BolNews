@@ -218,7 +218,7 @@
 
 				<div class="card mb-4 shadow-sm">
 					<div class="card-header fw-semibold">About, contact, and legal pages</div><div class="card-body">
-						<p class="text-muted">Content is plain text and displayed safely. Add your organization’s own information and policies; blank pages will show a setup notice.</p>
+						<p class="text-muted">Plain text, or simple HTML (headings, paragraphs, lists and links; scripts and styles are removed). Start with <code>&lt;!--seo-title: Your page title--&gt;</code> to set the browser and search-engine title. Blank pages show a setup notice.</p>
 						@foreach (var field in new[] {
 												(Name: nameof(Model.AboutContent), Label: "About Us", Value: Model.AboutContent),
 												(Name: nameof(Model.ContactContent), Label: "Contact Us", Value: Model.ContactContent),
@@ -230,7 +230,7 @@
 												(Name: nameof(Model.TermsOfServiceContent), Label: "Terms of Service", Value: Model.TermsOfServiceContent)
 												})
 						{
-							<div class="mb-3"><label for="@field.Name" class="form-label">@field.Label</label><textarea id="@field.Name" name="@field.Name" class="form-control" rows="4">@field.Value</textarea></div>
+							<div class="mb-3"><label for="@field.Name" class="form-label">@field.Label</label><textarea id="@field.Name" name="@field.Name" class="form-control font-monospace" rows="8">@field.Value</textarea></div>
 						}
 					</div>
 				</div>

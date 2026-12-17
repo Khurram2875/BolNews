@@ -26,20 +26,36 @@
         "terms-of-service" => profile.TermsOfServiceContent,
         _ => null
     };
-    ViewData["Title"] = $"{pageTitle} - {profile.SiteName}";
+    // Page text may be plain text or simple HTML (headings, paragraphs, lists, links). An optional first-line HTML comment
+    // of the form seo-title: Page title sets the browser/search title; otherwise "page - site name" is used.
+    string? seoTitle = null;
+    var body = customContent ?? string.Empty;
+    while (System.Text.RegularExpressions.Regex.Match(body, @"^\s*<!--(.*?)-->\s*", System.Text.RegularExpressions.RegexOptions.Singleline) is { Success: true } comment)
+    {
+        var seo = System.Text.RegularExpressions.Regex.Match(comment.Groups[1].Value, @"^\s*seo-title\s*:\s*(.+?)\s*$", System.Text.RegularExpressions.RegexOptions.Singleline);
+        if (seo.Success) seoTitle = System.Net.WebUtility.HtmlDecode(seo.Groups[1].Value);
+        body = body[comment.Length..];
+    }
+    var renderedBody = BolNews.Web.Helpers.LiveHtml.Render(body);
+    var bodyHasOwnHeading = renderedBody.TrimStart().StartsWith("<h1", StringComparison.OrdinalIgnoreCase);
+    ViewData["Title"] = seoTitle ?? $"{pageTitle} - {profile.SiteName}";
 }
 
 <div class="bn-container" style="padding-top:20px">
     <div class="container" style="padding-top:48px;padding-bottom:48px">
         <div class="row g-4">
             <main class="col-lg-8 bn-information-page">
-                <h1>@pageTitle - @profile.SiteName</h1>
-                @if (!string.IsNullOrWhiteSpace(customContent))
+                @if (!string.IsNullOrWhiteSpace(renderedBody))
                 {
-                    <div class="bn-site-page-content">@customContent</div>
+                    @if (!bodyHasOwnHeading)
+                    {
+                        <h1>@pageTitle - @profile.SiteName</h1>
+                    }
+                    <div class="bn-site-page-content">@Html.Raw(renderedBody)</div>
                 }
                 else
                 {
+                    <h1>@pageTitle - @profile.SiteName</h1>
                     <div class="alert alert-info">
                         This page has not been configured yet. An administrator can add its content in Publisher Settings.
                     </div>
@@ -56,7 +72,11 @@
 </div>
 
 <style>
-    .bn-site-page-content { white-space: pre-line; }
     .bn-information-page { font-family: var(--bn-font-body); color: var(--bn-text-primary); font-size: 16px; line-height: 1.55; }
     .bn-information-page h1 { font-family: var(--bn-font-body); font-size: 22px; font-weight: 700; margin: 0 0 30px; }
+    .bn-information-page h2 { color: var(--bn-text-primary); font-family: var(--bn-font-body); font-size: 21px; font-weight: 700; margin: 26px 0 8px; }
+    .bn-information-page h3 { color: var(--bn-brand-primary, #d30b12); font-family: var(--bn-font-body); font-size: 24px; font-weight: 700; margin: 26px 0 0; }
+    .bn-information-page p { margin-bottom: 22px; }
+    .bn-information-page li { margin-bottom: 6px; }
+    .bn-information-page a { color: var(--bn-brand-primary, #d30b12); font-weight: 700; text-decoration: none; }
 </style>

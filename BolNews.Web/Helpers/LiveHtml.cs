@@ -165,6 +165,6 @@ public static class LiveHtml
         if (v.StartsWith("/") || v.StartsWith("#")) return true;
         return v.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
             || v.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
-            || (allowMailto && v.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase));
+            || (allowMailto && (v.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) || v.StartsWith("tel:", StringComparison.OrdinalIgnoreCase)));
     }
 }
