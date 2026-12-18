@@ -1,4 +1,4 @@
--- Productize line: UPGRADE for the BOL production database (16 migrations).
+-- Productize line: UPGRADE for the BOL production database (17 migrations).
 -- Requires the history through 20261105000000_AddPolls (LiveEvents, SiteSettings, Polls and UrlRedirects already applied).
 -- MySQL / MariaDB. Take a verified backup first. Safe to re-run: each migration is skipped when it is already in
 -- __EFMigrationsHistory, and the script stops with a message (changing nothing) if the baseline is missing.
@@ -188,6 +188,15 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261212000000_AddPublisherVideos') THEN
         ALTER TABLE `SiteProfiles` ADD COLUMN `VideoSettingsJson` longtext CHARACTER SET utf8mb4 NULL;
         INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`) VALUES ('20261212000000_AddPublisherVideos', '8.0.25');
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261213000000_AddArticleAnalyticsDateIndex') THEN
+        SET @ix := (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'ArticleAnalytics' AND index_name = 'IX_ArticleAnalytics_Date_ArticleId_Cover');
+        SET @sql := IF(@ix = 0, 'CREATE INDEX `IX_ArticleAnalytics_Date_ArticleId_Cover` ON `ArticleAnalytics` (`Date`, `ArticleId`, `Impressions`, `Clicks`)', 'DO 0');
+        PREPARE stmt FROM @sql;
+        EXECUTE stmt;
+        DEALLOCATE PREPARE stmt;
+        INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`) VALUES ('20261213000000_AddArticleAnalyticsDateIndex', '8.0.25');
     END IF;
 
 END$$

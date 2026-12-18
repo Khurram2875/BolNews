@@ -1,4 +1,4 @@
--- Productize line: ROLLBACK of Combined_Upgrade.sql (16 migrations, newest first).
+-- Productize line: ROLLBACK of Combined_Upgrade.sql (17 migrations, newest first).
 -- Drops everything the upgrade added (SiteProfiles, AdPlacements, the new columns). Any publisher settings, ad placements
 -- and Publisher Settings edits are lost: restore from your backup if you need them. Safe to re-run: a migration is only
 -- rolled back while it is still in __EFMigrationsHistory.
@@ -10,6 +10,15 @@ CREATE PROCEDURE `ProductizeMigrationsScript`()
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261105000000_AddPolls') THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Stopped: this database does not have 20261105000000_AddPolls in __EFMigrationsHistory. Nothing was changed.';
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261213000000_AddArticleAnalyticsDateIndex') THEN
+        SET @ix := (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'ArticleAnalytics' AND index_name = 'IX_ArticleAnalytics_Date_ArticleId_Cover');
+        SET @sql := IF(@ix > 0, 'DROP INDEX `IX_ArticleAnalytics_Date_ArticleId_Cover` ON `ArticleAnalytics`', 'DO 0');
+        PREPARE stmt FROM @sql;
+        EXECUTE stmt;
+        DEALLOCATE PREPARE stmt;
+        DELETE FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261213000000_AddArticleAnalyticsDateIndex';
     END IF;
 
     IF EXISTS (SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261212000000_AddPublisherVideos') THEN

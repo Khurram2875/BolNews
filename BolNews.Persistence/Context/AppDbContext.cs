@@ -151,6 +151,10 @@ namespace BolNews.Persistence.Context
             });
 
             modelBuilder.Entity<ArticleAnalytics>()
+                .HasIndex(a => new { a.Date, a.ArticleId, a.Impressions, a.Clicks })
+                .HasDatabaseName("IX_ArticleAnalytics_Date_ArticleId_Cover");
+
+            modelBuilder.Entity<ArticleAnalytics>()
                 .HasOne(a => a.Article)
                 .WithMany()
                 .HasForeignKey(a => a.ArticleId)

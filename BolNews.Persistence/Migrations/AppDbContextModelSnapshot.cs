@@ -437,6 +437,9 @@ namespace BolNews.Persistence.Migrations
 
                     b.HasIndex("ArticleId");
 
+                    b.HasIndex("Date", "ArticleId", "Impressions", "Clicks")
+                        .HasDatabaseName("IX_ArticleAnalytics_Date_ArticleId_Cover");
+
                     b.ToTable("ArticleAnalytics");
                 });
 
