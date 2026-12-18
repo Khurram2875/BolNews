@@ -5,7 +5,7 @@
 Applies to the production database whose `__EFMigrationsHistory` already contains everything through `20261105000000_AddPolls` and `20261210000000_AddUrlRedirects`.
 
 1. Take a verified backup.
-2. Run `Combined_Upgrade.sql` (16 migrations: publisher settings, ad placements, style, blocks, home layout, TTS, email, author links, editorial workflow, videos). Each migration is skipped when already applied, so it is safe to re-run, and it stops without changing anything if the baseline is missing. Use a client that understands `DELIMITER` (`mysql`/`mariadb` CLI, MySQL Workbench, HeidiSQL, DBeaver).
+2. Run `Combined_Upgrade.sql` (17 migrations: publisher settings, ad placements, style, blocks, home layout, TTS, email, author links, editorial workflow, videos, analytics index). Each migration is skipped when already applied, so it is safe to re-run, and it stops without changing anything if the baseline is missing. Use a client that understands `DELIMITER` (`mysql`/`mariadb` CLI, MySQL Workbench, HeidiSQL, DBeaver).
 3. Run `Production_Seed_BolNews_Pages.sql` (BOL only). It loads the About, Contact, Advertise, Blogs, Branded Content, Editorial Policy, Privacy and Terms pages (same wording and search titles as the old hard-coded pages) into Publisher Settings. It only fills pages that are still empty.
 
 Then deploy the new build. Rollback: `Combined_Rollback.sql` (and `Production_Seed_BolNews_Pages_Rollback.sql` for the pages). Regenerate the two combined files with `python3 tools/build-production-sql.py` after adding a migration.
