@@ -226,7 +226,11 @@
 
 				<div class="card mb-4 shadow-sm">
 					<div class="card-header fw-semibold">About, contact, and legal pages</div><div class="card-body">
-						<p class="text-muted">Plain text, or simple HTML (headings, paragraphs, lists and links; scripts and styles are removed). Start with <code>&lt;!--seo-title: Your page title--&gt;</code> to set the browser and search-engine title. Blank pages show a setup notice.</p>
+						<p class="text-muted">Write each page in the editor: use the toolbar for headings, bold, lists and links. The title box above each editor sets the browser tab and search-engine title. Blank pages show a setup notice. Scripts and styles are always removed. Advanced users can switch to <strong>Edit HTML source</strong> under an editor.</p>
+						<style>
+							[data-page-editor] .ql-container { background: var(--bs-body-bg, #fff); font-size: 15px; }
+							[data-page-editor] .ql-editor { min-height: 200px; max-height: 460px; overflow-y: auto; }
+						</style>
 						@foreach (var field in new[] {
 												(Name: nameof(Model.AboutContent), Label: "About Us", Value: Model.AboutContent),
 												(Name: nameof(Model.ContactContent), Label: "Contact Us", Value: Model.ContactContent),
@@ -238,7 +242,15 @@
 												(Name: nameof(Model.TermsOfServiceContent), Label: "Terms of Service", Value: Model.TermsOfServiceContent)
 												})
 						{
-							<div class="mb-3"><label for="@field.Name" class="form-label">@field.Label</label><textarea id="@field.Name" name="@field.Name" class="form-control font-monospace" rows="8">@field.Value</textarea></div>
+							<div class="mb-4" data-page-editor>
+								<label for="@field.Name" class="form-label fw-semibold">@field.Label</label>
+								<div data-pe-visual style="display:none">
+									<input type="text" class="form-control form-control-sm mb-2" data-pe-title maxlength="160" placeholder="Browser and search-engine title (optional)" aria-label="@field.Label browser and search-engine title" />
+									<div data-pe-quill></div>
+								</div>
+								<textarea id="@field.Name" name="@field.Name" class="form-control font-monospace" rows="8">@field.Value</textarea>
+								<button type="button" class="btn btn-link btn-sm px-0" data-pe-toggle hidden>Edit HTML source</button>
+							</div>
 						}
 					</div>
 				</div>
@@ -858,6 +870,7 @@
 	<script src="~/js/admin/css-catalog.min.js" asp-append-version="true"></script>
 	<script src="~/js/admin/css-editor-init.min.js" asp-append-version="true"></script>
 	<script src="~/js/admin/css-visual-editor.min.js" asp-append-version="true"></script>
+	<script src="~/js/admin/page-editors.min.js" asp-append-version="true"></script>
 	<script>
 		(() => {
 			const presets = {
