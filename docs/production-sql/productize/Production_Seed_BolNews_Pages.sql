@@ -1,6 +1,6 @@
 -- BOL News production only: loads the About / Contact / Advertise / Blogs / Branded Content / Editorial Policy /
 -- Privacy / Terms pages that used to be hard-coded in Views/Home/Information.cshtml into Publisher Settings,
--- with the same wording and the same browser/search titles.
+-- with the same wording and the same browser/search titles, and the VIDEOS / URDU main-menu links.
 -- Run AFTER Combined_Upgrade.sql. Safe to re-run: a page is filled only while its field is still empty, so edits
 -- made later in Publisher Settings are never overwritten. Do NOT run this on other customers' databases.
 SET NAMES utf8mb4;
@@ -85,3 +85,8 @@ UPDATE `SiteProfiles` SET `TermsOfServiceContent` = '<!--seo-title: BOL News Ter
 <p>These Terms govern your use of Bol News websites, apps, and services. By accessing our services, you agree to:</p>
 <ul><li>Use the website lawfully and responsibly.</li><li>Respect intellectual property rights; do not copy or redistribute content without permission.</li><li>Avoid posting offensive or illegal material.</li><li>Accept that Bol News is not liable for errors or third-party content.</li><li>Understand that Terms may be updated; continued use constitutes agreement.</li></ul>'
 WHERE `Id` = 1 AND (`TermsOfServiceContent` IS NULL OR `TermsOfServiceContent` = '');
+
+-- main menu: the VIDEOS and URDU links production has always shown after the categories
+UPDATE `SiteProfiles` SET `NavigationExtraLinks` = 'VIDEOS|/category/videos
+URDU|https://urdu.bolnews.com'
+WHERE `Id` = 1 AND (`NavigationExtraLinks` IS NULL OR `NavigationExtraLinks` = '');

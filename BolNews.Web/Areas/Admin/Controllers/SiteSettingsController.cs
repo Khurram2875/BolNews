@@ -229,6 +229,8 @@ public sealed class SiteSettingsController(
             ModelState.AddModelError(nameof(model.LiveVideoEmbedUrl), "The live player embed URL must use HTTPS.");
         if (!string.IsNullOrWhiteSpace(model.UrduEditionUrl) && !IsHttpsUrl(model.UrduEditionUrl))
             ModelState.AddModelError(nameof(model.UrduEditionUrl), "Other edition links must be HTTPS URLs.");
+        if (!IsValidFooterLinks(model.NavigationExtraLinks) || (model.NavigationExtraLinks ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length > 5)
+            ModelState.AddModelError(nameof(model.NavigationExtraLinks), "Extra menu links: up to 5, one per line as Label|/local-path or Label|https://external-url.");
         if (!IsValidFooterLinks(model.FooterColumnOneLinks) || !IsValidFooterLinks(model.FooterColumnTwoLinks) || !IsValidFooterLinks(model.FooterColumnThreeLinks))
             ModelState.AddModelError(string.Empty, "Footer links must use one Label|/local-path or Label|https://external-url per line.");
         if (!string.IsNullOrWhiteSpace(model.AdScriptUrl) && !IsHttpsUrl(model.AdScriptUrl))

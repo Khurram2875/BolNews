@@ -1,4 +1,4 @@
--- Productize line: UPGRADE for the BOL production database (17 migrations).
+-- Productize line: UPGRADE for the BOL production database (18 migrations).
 -- Requires the history through 20261105000000_AddPolls (LiveEvents, SiteSettings, Polls and UrlRedirects already applied).
 -- MySQL / MariaDB. Take a verified backup first. Safe to re-run: each migration is skipped when it is already in
 -- __EFMigrationsHistory, and the script stops with a message (changing nothing) if the baseline is missing.
@@ -197,6 +197,11 @@ BEGIN
         EXECUTE stmt;
         DEALLOCATE PREPARE stmt;
         INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`) VALUES ('20261213000000_AddArticleAnalyticsDateIndex', '8.0.25');
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261220000000_AddNavigationExtraLinks') THEN
+        ALTER TABLE `SiteProfiles` ADD COLUMN `NavigationExtraLinks` longtext CHARACTER SET utf8mb4 NULL;
+        INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`) VALUES ('20261220000000_AddNavigationExtraLinks', '8.0.25');
     END IF;
 
 END$$

@@ -102,6 +102,7 @@ namespace BolNews.Persistence.Context
                 entity.Property(x => x.BaseFontSizePx).HasDefaultValue(16);
                 entity.Property(x => x.ArticleFontSizePx).HasDefaultValue(0);
                 entity.Property(x => x.NavigationCategoryIds).HasMaxLength(100);
+                entity.Property(x => x.NavigationExtraLinks).HasColumnType("longtext");
                 entity.Property(x => x.LiveStreamUrl).HasMaxLength(512).IsRequired();
                 entity.Property(x => x.LiveVideoEmbedUrl).HasMaxLength(1024);
                 entity.Property(x => x.LiveThumbnailUrl).HasMaxLength(512);

@@ -29,6 +29,8 @@ public class SiteProfile
     public int ArticleFontSizePx { get; set; }
     /// <summary>Comma-separated ordered category IDs for the public navigation. Null uses the legacy default.</summary>
     public string? NavigationCategoryIds { get; set; }
+    /// <summary>Extra menu links shown after the categories, one per line as "Label|/path" or "Label|https://url". Empty shows none.</summary>
+    public string? NavigationExtraLinks { get; set; }
     public string LiveStreamUrl { get; set; } = "/live";
     public string? LiveVideoEmbedUrl { get; set; }
     public string? LiveThumbnailUrl { get; set; }

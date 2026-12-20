@@ -1,5 +1,16 @@
+@inject BolNews.Web.Services.SiteProfileService SiteProfileService
 @{
     var currentPath = Context.Request.Path.Value?.ToLowerInvariant() ?? "";
+    var navProfile = await SiteProfileService.GetAsync(Context.RequestAborted);
+    // "Label|/path" or "Label|https://url", one per line (validated when saved in Publisher Settings).
+    var extraLinks = (navProfile.NavigationExtraLinks ?? string.Empty)
+        .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Select(line => line.Split('|', 2, StringSplitOptions.TrimEntries))
+        .Where(parts => parts.Length == 2 && !string.IsNullOrWhiteSpace(parts[0]) && !string.IsNullOrWhiteSpace(parts[1])
+            && ((parts[1].StartsWith('/') && !parts[1].StartsWith("//")) || parts[1].StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
+        .Select(parts => (Label: parts[0], Url: parts[1]))
+        .Take(5)
+        .ToList();
 }
 <ul class="bn-menu">
     <li class="bn-menu-item"><a href="/" class="bn-menu-link @(currentPath == "/" ? "active" : "")">@T["Home"]</a></li>
@@ -26,5 +37,10 @@
         {
             <li class="bn-menu-item"><a class="bn-menu-link @(parentIsActive ? "active" : "")" href="/category/@parent.Slug">@parent.Name</a></li>
         }
+    }
+    @foreach (var extra in extraLinks)
+    {
+        var extraActive = extra.Url.StartsWith('/') && extra.Url.Length > 1 && currentPath.StartsWith(extra.Url.ToLowerInvariant());
+        <li class="bn-menu-item"><a href="@extra.Url" class="bn-menu-link @(extraActive ? "active" : "")">@extra.Label</a></li>
     }
 </ul>

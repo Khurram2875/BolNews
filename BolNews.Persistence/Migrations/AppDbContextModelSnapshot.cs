@@ -1493,6 +1493,9 @@ namespace BolNews.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
 
+                    b.Property<string>("NavigationExtraLinks")
+                        .HasColumnType("longtext");
+
                     b.Property<string>("OtherEditionLabel")
                         .IsRequired()
                         .HasMaxLength(80)

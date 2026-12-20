@@ -2,6 +2,16 @@
 -- MySQL / MariaDB. Back up the database first. Run top to bottom, once.
 -- Each section is guarded by __EFMigrationsHistory where its source script is; do not reorder.
 
+-- ======== BEGIN docs/production-sql/20261220000000_AddNavigationExtraLinks_Rollback.sql ========
+START TRANSACTION;
+
+ALTER TABLE `SiteProfiles` DROP COLUMN `NavigationExtraLinks`;
+
+DELETE FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261220000000_AddNavigationExtraLinks';
+
+COMMIT;
+-- ======== END docs/production-sql/20261220000000_AddNavigationExtraLinks_Rollback.sql ========
+
 -- ======== BEGIN docs/production-sql/20261213000000_AddArticleAnalyticsDateIndex_Rollback.sql ========
 START TRANSACTION;
 

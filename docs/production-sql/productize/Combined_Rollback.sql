@@ -1,4 +1,4 @@
--- Productize line: ROLLBACK of Combined_Upgrade.sql (17 migrations, newest first).
+-- Productize line: ROLLBACK of Combined_Upgrade.sql (18 migrations, newest first).
 -- Drops everything the upgrade added (SiteProfiles, AdPlacements, the new columns). Any publisher settings, ad placements
 -- and Publisher Settings edits are lost: restore from your backup if you need them. Safe to re-run: a migration is only
 -- rolled back while it is still in __EFMigrationsHistory.
@@ -10,6 +10,11 @@ CREATE PROCEDURE `ProductizeMigrationsScript`()
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261105000000_AddPolls') THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Stopped: this database does not have 20261105000000_AddPolls in __EFMigrationsHistory. Nothing was changed.';
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261220000000_AddNavigationExtraLinks') THEN
+        ALTER TABLE `SiteProfiles` DROP COLUMN `NavigationExtraLinks`;
+        DELETE FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261220000000_AddNavigationExtraLinks';
     END IF;
 
     IF EXISTS (SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261213000000_AddArticleAnalyticsDateIndex') THEN
