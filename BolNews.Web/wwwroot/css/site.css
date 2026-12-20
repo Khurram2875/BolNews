@@ -3070,7 +3070,7 @@ body.nav-fixed {
     width: min(100% - 32px, 1300px);
     margin: 32px auto 44px;
     padding-top: 44px;
-    border-top: 3px solid #d71920;
+    border-top: 3px solid var(--bn-brand-primary, #d71920);
 }
 
 .bn-category-grid {
@@ -3095,7 +3095,7 @@ body.nav-fixed {
 
 .bn-category-heading h2 {
     margin: 0;
-    color: #d71920;
+    color: var(--bn-brand-primary, #d71920);
     font-family: "Poppins", Arial, sans-serif;
     font-size: 20px;
     font-weight: 800;
@@ -3547,7 +3547,7 @@ body,
 
 }
 .bn-category-item:hover strong {
-    color: #C4161C;
+    color: var(--bn-brand-primary, #C4161C);
     transition: color 0.2s ease-in-out;
 }
 .bn-category-heading a {
