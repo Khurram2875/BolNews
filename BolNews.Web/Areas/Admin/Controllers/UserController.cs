@@ -157,6 +157,16 @@ namespace BolNews.Web.Areas.Admin.Controllers
         }
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResetTwoFactor(string userId, string status = "active")
+        {
+            if (!await _userAdminService.ResetTwoFactorAsync(userId))
+                return NotFound();
+
+            TempData["Success"] = "Two-factor authentication was reset. The user will set up the authenticator app again at the next sign-in.";
+            return RedirectToAction(nameof(Index), new { status });
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> AssignRole(string userId, AssignRolesVM model)
         {
             var selectedRoles = model.Roles

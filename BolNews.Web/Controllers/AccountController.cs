@@ -76,44 +76,8 @@ namespace BolNews.Web.Controllers
                     "User {Email} logged in successfully.",
                     email);
 
-                var user = loginUser;
-
-                var roles = await _userManager.GetRolesAsync(user);
-
-                // Admin and Editor go to the Admin Dashboard
-                if (roles.Contains(Roles.Admin) ||
-                    roles.Contains(Roles.Editor))
-                {
-                    return RedirectToAction(
-                        actionName: "Index",
-                        controllerName: "Dashboard",
-                        routeValues: new { area = "Admin" });
-                }
-
-                // SubEditor and Author go directly to Articles
-                if (roles.Contains(Roles.SubEditor) ||
-                    roles.Contains(Roles.Author))
-                {
-                    return RedirectToAction(
-                        actionName: "Index",
-                        controllerName: "Articles",
-                        routeValues: new { area = "Admin" });
-                }
-
-                // Factchecker keeps the Editorial Dashboard
-                if (roles.Contains(Roles.Factchecker))
-                {
-                    return RedirectToAction(
-                        actionName: "Index",
-                        controllerName: "Editorial",
-                        routeValues: new { area = "Admin" });
-                }
-
-                // Normal users / no roles
-                return RedirectToAction(
-                    actionName: "Index",
-                    controllerName: "Home",
-                    routeValues: new { area = "" });
+                var (action, controller, area) = await GetLandingPageAsync(loginUser);
+                return RedirectToAction(action, controller, new { area });
             }
 
             if (result.RequiresTwoFactor)
@@ -158,10 +122,34 @@ namespace BolNews.Web.Controllers
                 return View();
             }
 
-            if (pendingUser != null && (await _userManager.GetRolesAsync(pendingUser)).Contains(Roles.Admin))
-                return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+            if (pendingUser != null)
+            {
+                var (action, controller, area) = await GetLandingPageAsync(pendingUser);
+                return RedirectToAction(action, controller, new { area });
+            }
 
             return RedirectToAction("Index", "Home", new { area = "" });
+        }
+
+        /// <summary>Where each role lands after signing in (the same for password-only and password + authenticator sign-in).</summary>
+        private async Task<(string Action, string Controller, string Area)> GetLandingPageAsync(ApplicationUser user)
+        {
+            var roles = await _userManager.GetRolesAsync(user);
+
+            // Admin and Editor go to the Admin Dashboard
+            if (roles.Contains(Roles.Admin) || roles.Contains(Roles.Editor))
+                return ("Index", "Dashboard", "Admin");
+
+            // SubEditor and Author go directly to Articles
+            if (roles.Contains(Roles.SubEditor) || roles.Contains(Roles.Author))
+                return ("Index", "Articles", "Admin");
+
+            // Factchecker keeps the Editorial Dashboard
+            if (roles.Contains(Roles.Factchecker))
+                return ("Index", "Editorial", "Admin");
+
+            // Normal users / no roles
+            return ("Index", "Home", "");
         }
 
 
@@ -171,7 +159,10 @@ namespace BolNews.Web.Controllers
             var user = await _userManager.GetUserAsync(User);
             if (user == null) return RedirectToAction(nameof(Login));
             if (await _userManager.GetTwoFactorEnabledAsync(user))
-                return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+            {
+                var (action, controller, area) = await GetLandingPageAsync(user);
+                return RedirectToAction(action, controller, new { area });
+            }
 
             var key = await _userManager.GetAuthenticatorKeyAsync(user);
             if (string.IsNullOrEmpty(key))
@@ -208,6 +199,8 @@ namespace BolNews.Web.Controllers
             if (!enabled.Succeeded) return StatusCode(500);
             var recoveryCodes = await _userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);
             await _signInManager.RefreshSignInAsync(user);
+            var (landAction, landController, landArea) = await GetLandingPageAsync(user);
+            ViewBag.ContinueUrl = Url.Action(landAction, landController, new { area = landArea }) ?? "/";
             return View("RecoveryCodes", recoveryCodes);
         }
 

@@ -8,5 +8,5 @@
     <ul class="list-group mb-3">
     @foreach (var code in Model) { <li class="list-group-item"><code>@code</code></li> }
     </ul>
-    <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="btn btn-primary">Continue to admin</a>
+    <a href="@((string?)ViewBag.ContinueUrl ?? "/")" class="btn btn-primary">Continue</a>
 </div>

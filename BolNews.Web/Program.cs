@@ -35,7 +35,7 @@ builder.Services.AddApplicationServices(builder.Configuration);
 
 builder.Services.AddControllersWithViews(options =>
 {
-    options.Filters.AddService<BolNews.Web.Filters.AdminTwoFactorEnrollmentFilter>();
+    options.Filters.AddService<BolNews.Web.Filters.TwoFactorEnrollmentFilter>();
     // Publisher Settings groups are validated explicitly (and normalised) in SiteSettingsController. Automatic validation
     // would reject blank optional rows/fields (e.g. empty video links, SMTP host) with silent or blank errors.
     foreach (var type in new[]
@@ -46,7 +46,7 @@ builder.Services.AddControllersWithViews(options =>
     })
         options.ModelMetadataDetailsProviders.Add(new Microsoft.AspNetCore.Mvc.ModelBinding.SuppressChildValidationMetadataProvider(type));
 });
-builder.Services.AddScoped<BolNews.Web.Filters.AdminTwoFactorEnrollmentFilter>();
+builder.Services.AddScoped<BolNews.Web.Filters.TwoFactorEnrollmentFilter>();
 builder.Services.AddScoped<UiText>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<UrlRedirectCache>();
