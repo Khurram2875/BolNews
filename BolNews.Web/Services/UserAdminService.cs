@@ -79,6 +79,29 @@ namespace BolNews.Web.Services
             return result.Succeeded;
         }
 
+        /// <summary>
+        /// For a user who lost their phone: turns the second factor off and discards the old authenticator key and
+        /// recovery codes. The user must set up the authenticator again at the next sign-in.
+        /// </summary>
+        public async Task<bool> ResetTwoFactorAsync(string userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null)
+                return false;
+
+            var disabled = await _userManager.SetTwoFactorEnabledAsync(user, false);
+            if (!disabled.Succeeded)
+                return false;
+
+            var reset = await _userManager.ResetAuthenticatorKeyAsync(user);
+            if (!reset.Succeeded)
+                return false;
+
+            // Ends the user's other signed-in sessions.
+            await _userManager.UpdateSecurityStampAsync(user);
+            return true;
+        }
+
         public async Task<(ApplicationUser? user, List<string> roles, IList<string> userRoles)> GetAssignRoleDataAsync(string id)
         {
             var user = await _userManager.FindByIdAsync(id);

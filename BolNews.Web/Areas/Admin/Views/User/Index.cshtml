@@ -85,6 +85,14 @@
                                     @(user.EmailConfirmed ? "Deactivate" : "Activate")
                                 </button>
                             </form>
+                            <form asp-action="ResetTwoFactor" method="post" class="d-inline" onsubmit="return confirm('Reset two-factor authentication for this user? They will have to set up the authenticator app again at their next sign-in.');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="userId" value="@user.Id" />
+                                <input type="hidden" name="status" value="@statusFilter" />
+                                <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill">
+                                    <i class="bi bi-phone me-1"></i> Reset 2FA
+                                </button>
+                            </form>
                             <a href="/Admin/User/AssignRole/@user.Id" class="btn btn-outline-primary btn-sm rounded-pill">
                                 <i class="bi bi-shield-lock me-1"></i> Assign Role
                             </a>

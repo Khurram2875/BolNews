@@ -23,8 +23,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddApplicationServices(builder.Configuration);
 
 builder.Services.AddControllersWithViews(options =>
-    options.Filters.AddService<BolNews.Web.Filters.AdminTwoFactorEnrollmentFilter>());
-builder.Services.AddScoped<BolNews.Web.Filters.AdminTwoFactorEnrollmentFilter>();
+    options.Filters.AddService<BolNews.Web.Filters.TwoFactorEnrollmentFilter>());
+builder.Services.AddScoped<BolNews.Web.Filters.TwoFactorEnrollmentFilter>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<UrlRedirectCache>();
 builder.Services.AddSingleton<BolNews.Web.Services.ShowCarouselService>();

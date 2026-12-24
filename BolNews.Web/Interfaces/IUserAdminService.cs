@@ -9,5 +9,6 @@ namespace BolNews.Web.Interfaces
         Task<(ApplicationUser? user, List<string> roles, IList<string> userRoles)> GetAssignRoleDataAsync(string id);
         Task UpdateUserRolesAsync(string userId,List<string> selectedRoles);
         Task<bool> SetUserActiveAsync(string userId, bool isActive);
+        Task<bool> ResetTwoFactorAsync(string userId);
     }
 }
